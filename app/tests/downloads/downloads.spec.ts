@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Page } from '@playwright/test';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { noSidewaysScroll, owner, signIn } from '../helpers/helpers.ts';
 import { qbitPort } from '../fakes/index.mjs';
+import { tmp } from '../helpers/data-folder.ts';
 
 // The Downloads screen and Needs a decision. Runs after
 // downloaders.spec.ts: Iron Lullaby's 720p copy is downloading at 40% in
@@ -277,5 +280,34 @@ test('a read-only Downloader: Select all + Remove hides its finished jobs and le
 		expect((await (await fetch(`${qbit}/state`)).json()).deleted.length).toBe(before);
 	} finally {
 		await put(true);
+	}
+});
+
+test('a finished torrent added in qBittorrent itself, matched to a movie, opens Import files by hand on its folder', async () => {
+	const name = 'Iron.Lullaby.2015.2160p.WEB-DL.H265-OWN';
+	const saves = join(tmp, 'added-by-hand');
+	const folder = join(saves, name);
+	mkdirSync(folder, { recursive: true });
+	writeFileSync(join(folder, `${name}.mkv`), 'movie'.padEnd(1000, '.'));
+	const before = ((await (await page.request.get('/api/v1/settings/import-folders')).json()) as { extra_folders?: string[] }).extra_folders ?? [];
+	const { csrf } = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const places = (extra_folders: string[]) => page.request.put('/api/v1/settings/import-folders', { headers: { 'X-CSRF-Token': csrf }, data: { extra_folders } });
+	expect((await places([...before, saves])).ok()).toBe(true);
+	const list = (await (await page.request.get('/api/v1/downloaders')).json()) as { downloaders: { kind: string; category: string }[] };
+	const category = list.downloaders.find((d) => d.kind === 'qbittorrent')?.category ?? '';
+	const { hash } = (await (await fetch(`${qbit}/set?outside_name=${name}&category=${encodeURIComponent(category)}&save_path=${encodeURIComponent(saves)}`)).json()) as { hash: string };
+	try {
+		type Row = { hash?: string; linked?: boolean; import_folder?: string };
+		const row = async () => ((await (await page.request.get('/api/v1/downloads/view')).json()) as { downloads: Row[] }).downloads.find((d) => d.hash === hash);
+		await expect.poll(async () => (await row())?.linked, { timeout: 30_000 }).toBe(true);
+		await page.goto('/downloads?show=done');
+		await page.getByTestId('dl-table-row').filter({ has: page.locator(`.rel[title*="${name}"]`) }).getByTestId('dl-line').click();
+		await pane().getByTestId('dl-import-by-hand').click();
+		await expect(page).toHaveURL(/\/library\/import-files\?path=/);
+		await expect(page.getByTestId('import-files')).toContainText(`${name}.mkv`);
+	} finally {
+		await fetch(`${qbit}/api/v2/torrents/delete?hashes=${hash}`);
+		await places(before);
+		rmSync(saves, { recursive: true, force: true });
 	}
 });

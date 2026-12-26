@@ -40,6 +40,12 @@ export function startQbittorrentFake() {
 					const hash = (0xa547000 + i).toString(16).padStart(40, '0');
 					torrents.set(hash, { hash, name: `Old.Outside.Job.${i + 1}`, category: 'linux', progress: 1, dlspeed: 0, eta: 0, state: 'stalledUP', save_path: '/downloads/linux', size: 1000000 });
 				}
+				// Test control: outside_name adds one finished torrent a person added there, in category and save_path.
+				if (form.get('outside_name')) {
+					const hash = 'b'.repeat(40);
+					torrents.set(hash, { hash, name: form.get('outside_name'), category: form.get('category') ?? '', progress: 1, dlspeed: 0, eta: 0, state: 'stalledUP', save_path: form.get('save_path') ?? '/downloads', size: 1000 });
+					return send(res, 200, { hash });
+				}
 				// Test control: move every torrent on (progress, speed, eta),
 				// or only the one named by hash; state, save_path and files
 				// (names joined by |) finish it with files to import (filesize: their listed size).

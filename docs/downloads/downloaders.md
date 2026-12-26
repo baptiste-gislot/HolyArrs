@@ -176,6 +176,8 @@ A title's page shows each download: waiting its turn, downloading with speed and
 
 **Add a torrent** on **Downloads** sends your own torrent to a Downloader.
 
+A finished download you added in the Downloader itself has **Import files by hand** in its details once it is matched to a title in your Library, even when that title already has files. It opens on the download's folder. Tick **Replace the current file** there to swap a copy you have. The folder must be one HolyArrs may import from (see **Extra import folders** in [Folders](../library/folders.md)). A torrent whose files sit loose in the save folder has no folder of its own, so it has no button.
+
 Press **Mark failed** to end a download you do not want. HolyArrs then:
 
 1. Adds that Release to the title's **Turned down** list so it is not picked again.

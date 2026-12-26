@@ -73,8 +73,9 @@ type DownloadRow struct {
 	// and ProcessingNote is what it says it is doing.
 	Processing     bool   `json:"processing,omitempty"`
 	ProcessingNote string `json:"processing_note,omitempty"`
-	// A refused import: why, in the importer's words, and the download's
-	// folder Import files by hand opens on (managers only; "" when unread).
+	// A refused import: why, in the importer's words, and the folder Import
+	// files by hand opens on (managers only; "" when unread), which a finished
+	// outside download matched to a title has too.
 	RefusedWhy   string `json:"refused_why,omitempty"`
 	ImportFolder string `json:"import_folder,omitempty"`
 	// CleanupWait names the episodes a partly done import still waits for:
@@ -596,6 +597,9 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 	}
 	cursor := r.URL.Query().Get("cursor")
 	page, next := pageOutside(outside, cursor, outsideLimit(r))
+	if !ok || who.Has(webserver.PermSettings) { // as the import page asks
+		a.markOutsideByHand(ctx, page, names)
+	}
 	rows = append(rows, page...)
 	out := map[string]any{"downloads": rows, "totals": total, "clients": health, "outside_total": len(outside), "next_cursor": next,
 		"outside_rest": outsideRest(outside, cursor, len(page)), "own_rest": ownRest(ctx, db, older, names, inClient, latest)}

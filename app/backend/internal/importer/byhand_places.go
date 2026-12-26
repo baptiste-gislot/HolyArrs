@@ -220,7 +220,9 @@ func samePath(a, b string) bool {
 	return a == b
 }
 
-func (im *Importer) byHandPlaces(ctx context.Context, db database.Lister, folders []mediafiles.LibraryFolder) (ByHandPlaces, error) {
+// setUpPlaces are the places the owner set up, without the own folders of the
+// downloads HolyArrs sent, and the Downloaders they were read from.
+func (im *Importer) setUpPlaces(ctx context.Context, db database.Lister, folders []mediafiles.LibraryFolder) (ByHandPlaces, map[int64]domain.Downloader, error) {
 	ps := ByHandPlaces{Library: []string{}, Downloaders: []string{}, Extra: []string{}, Watch: []string{}}
 	for _, lf := range folders {
 		if !wholeDisk(lf.Path) {
@@ -229,7 +231,7 @@ func (im *Importer) byHandPlaces(ctx context.Context, db database.Lister, folder
 	}
 	dls, err := database.Select[domain.Downloader](ctx, db, "downloaders", "removed = 0")
 	if err != nil {
-		return ps, err
+		return ps, nil, err
 	}
 	seen := map[string]bool{}
 	add := func(p string) {
@@ -246,6 +248,18 @@ func (im *Importer) byHandPlaces(ctx context.Context, db database.Lister, folder
 			add(m.Ours)
 		}
 	}
+	if ps.Extra, err = ReadImportFolders(ctx, db); err != nil {
+		return ps, nil, err
+	}
+	ps.Watch, err = ReadWatchFolders(ctx, db)
+	return ps, byID, err
+}
+
+func (im *Importer) byHandPlaces(ctx context.Context, db database.Lister, folders []mediafiles.LibraryFolder) (ByHandPlaces, error) {
+	ps, byID, err := im.setUpPlaces(ctx, db, folders)
+	if err != nil {
+		return ps, err
+	}
 	// Import files by hand on a download HolyArrs sent opens its own folder,
 	// which may sit in a save folder HolyArrs knows only from the Downloader.
 	done, err := database.Select[domain.Download](ctx, db, "downloads", "state IN ('finished', 'seeding') AND release_id IS NOT NULL")
@@ -259,11 +273,33 @@ func (im *Importer) byHandPlaces(ctx context.Context, db database.Lister, folder
 			}
 		}
 	}
-	if ps.Extra, err = ReadImportFolders(ctx, db); err != nil {
-		return ps, err
+	return ps, nil
+}
+
+// ByHandRoots are the folders the owner set up for a by-hand import, each
+// also where its links lead. A caller that checks many paths reads them once
+// and compares names, with no disk read per path.
+func (im *Importer) ByHandRoots(ctx context.Context) ([]string, error) {
+	db := im.Store.Read()
+	folders, err := database.Select[mediafiles.LibraryFolder](ctx, db, "library_folders", "1 = 1")
+	if err != nil {
+		return nil, err
 	}
-	ps.Watch, err = ReadWatchFolders(ctx, db)
-	return ps, err
+	ps, _, err := im.setUpPlaces(ctx, db, folders)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, p := range ps.all() {
+		if !filepath.IsAbs(p) {
+			continue
+		}
+		out = append(out, filepath.Clean(p))
+		if real, err := filepath.EvalSymlinks(p); err == nil && real != filepath.Clean(p) {
+			out = append(out, real)
+		}
+	}
+	return out, nil
 }
 
 // ByHandPlaces returns the places a by-hand import may read from.
