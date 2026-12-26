@@ -42,7 +42,10 @@ type PluginEngine struct {
 	Conn *downloads.PluginConn
 }
 
-var _ downloads.Engine = (*PluginEngine)(nil)
+var (
+	_ downloads.Engine    = (*PluginEngine)(nil)
+	_ downloads.AllLister = (*PluginEngine)(nil)
+)
 
 func (e *PluginEngine) call(ctx context.Context, op string, in, out any) error {
 	w := e.Wait
@@ -121,6 +124,19 @@ func (e *PluginEngine) Add(ctx context.Context, r downloads.AddRequest) (string,
 func (e *PluginEngine) List(ctx context.Context, category string) ([]downloads.Job, error) {
 	var out []downloads.Job
 	err := e.call(ctx, "list", map[string]string{"category": category}, &out)
+	return out, err
+}
+
+// ListAll is every torrent in a served Downloader, whatever its category, so
+// one that shares the files is seen before they are deleted. A plugin that
+// cannot list them all is an error, never downloads.ErrNotSupported: that
+// would fall back to one category and make shared files look free.
+func (e *PluginEngine) ListAll(ctx context.Context) ([]downloads.Job, error) {
+	if e.Conn == nil {
+		return nil, downloads.ErrNotSupported // the plugin's own kind has no such job
+	}
+	var out []downloads.Job
+	err := e.call(ctx, "list_all", nil, &out)
 	return out, err
 }
 

@@ -157,7 +157,7 @@ func downloaderError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusConflict, ErrAttemptStopped.Error())
 	case errors.Is(err, ErrPendingAttempt):
 		webserver.Fail(w, http.StatusConflict, ErrPendingAttempt.Error())
-	case errors.Is(err, ErrNameUsed), errors.Is(err, ErrKeyAgain), errors.Is(err, ErrTypeKey), errors.Is(err, ErrBusy):
+	case errors.Is(err, ErrNameUsed), errors.Is(err, ErrKeyAgain), errors.Is(err, ErrTypeKey), errors.Is(err, ErrPluginKey), errors.Is(err, ErrBusy):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrNoVault):
 		webserver.Fail(w, http.StatusServiceUnavailable, err.Error())

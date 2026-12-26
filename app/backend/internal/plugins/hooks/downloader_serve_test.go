@@ -170,3 +170,41 @@ func TestPluginEngineServedAddUncertain(t *testing.T) {
 		t.Fatalf("no answer in time: %v", err)
 	}
 }
+
+// A served Downloader lists every torrent, whatever its category, as the
+// built-in code does: that is how another app's torrent on the same files is
+// seen before Remove deletes them.
+func TestPluginEngineServedListsEverything(t *testing.T) {
+	b := newTestBroker(map[string][]string{"transmission": {"sources.downloader"}})
+	var ops []string
+	var refuse string
+	stub(t, b, "transmission", Downloader, func(j Job) Answer {
+		ops = append(ops, j.Op)
+		if refuse != "" {
+			return Answer{Error: refuse}
+		}
+		if j.Op != "list_all" {
+			return Answer{Data: json.RawMessage(`[{"ID":"aa","Category":"holyarrs"}]`)}
+		}
+		return Answer{Data: json.RawMessage(`[{"ID":"aa","Category":"holyarrs"},{"ID":"bb","Category":"other-app"}]`)}
+	})
+	ctx := context.Background()
+	served := &PluginEngine{Broker: b, Plugin: "transmission", Conn: &downloads.PluginConn{ID: 1, URL: "http://t:9091"}, Wait: time.Second}
+	jobs, err := served.ListAll(ctx)
+	if err != nil || len(jobs) != 2 || jobs[1].Category != "other-app" {
+		t.Fatalf("served: %+v %v", jobs, err)
+	}
+
+	// ErrNotSupported would send HolyArrs back to the plugin's own category,
+	// where the other app's torrent is missing and the files look free.
+	refuse = `"list_all" is not supported`
+	if _, err := served.ListAll(ctx); err == nil || errors.Is(err, downloads.ErrNotSupported) {
+		t.Fatalf("a plugin without list_all must fail the check, got %v", err)
+	}
+
+	ops = nil
+	own := &PluginEngine{Broker: b, Plugin: "transmission", Wait: time.Second}
+	if _, err := own.ListAll(ctx); !errors.Is(err, downloads.ErrNotSupported) || len(ops) != 0 {
+		t.Fatalf("a Downloader of the plugin's own kind: %v, jobs sent %v", err, ops)
+	}
+}

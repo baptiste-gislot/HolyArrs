@@ -52,6 +52,10 @@ func (m *Manager) pluginServed(d domain.Downloader) bool {
 	return d.Plugin != "" && pluginServable[d.Adapter] && m.PluginServe != nil
 }
 
+// newPlugin says plugin would be handed a sign-in it does not have yet. Going
+// back to the built-in code hands it to nobody new.
+func newPlugin(plugin, saved string) bool { return plugin != "" && plugin != saved }
+
 // pluginKey says s can be a plugin client's key for one item: any short text
 // without control characters (slskd uses UUIDs).
 func pluginKey(s string) bool {

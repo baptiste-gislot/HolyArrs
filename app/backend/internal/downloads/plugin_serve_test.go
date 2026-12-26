@@ -186,3 +186,63 @@ func TestGrabToPluginServedTransmissionCleansTheFile(t *testing.T) {
 		}
 	}
 }
+
+// route: PUT /api/v1/downloaders/{id}
+// route: POST /api/v1/downloaders/{id}/test
+// The saved password was given to HolyArrs, not to a plugin, so naming one on
+// a saved Downloader needs it typed again, in a save and in a Test alike.
+func TestPluginServeAsksForThePasswordAgain(t *testing.T) {
+	t.Parallel()
+	s, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	v, err := secrets.Open(context.Background(), s, make([]byte, secrets.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent []PluginConn
+	m := &Manager{Store: s, FromVault: v.Get, PluginServe: func(_ string, c PluginConn) Engine { sent = append(sent, c); return &pluginClient{} }}
+	on := webRig(t, &Web{Store: s, Metadata: metadata.Lab(), Secrets: v, Downloads: m})
+	form := func(plugin, secret string) string {
+		return body(map[string]any{"name": "T", "url": "http://transmission:9091", "username": "me", "secret": secret, "plugin": plugin})
+	}
+	var d DownloaderView
+	_ = json.Unmarshal(do(t, "POST", on.URL+"/api/v1/downloaders", body(map[string]any{"name": "T", "kind": "transmission", "url": "http://transmission:9091", "username": "me", "secret": "pw"}), 201), &d)
+	one := on.URL + "/api/v1/downloaders/" + itoa(d.ID)
+
+	for _, secret := range []string{"", secrets.Masked} {
+		for _, call := range [][2]string{{"PUT", one}, {"POST", one + "/test"}} {
+			if got := string(do(t, call[0], call[1], form("transmission", secret), 409)); !strings.Contains(got, ErrPluginKey.Error()) {
+				t.Fatalf("%s with secret %q: %s", call[0], secret, got)
+			}
+		}
+	}
+	if len(sent) != 0 {
+		t.Fatalf("the plugin was handed %+v", sent)
+	}
+
+	do(t, "POST", one+"/test", form("transmission", "typed"), 200)
+	if len(sent) != 1 || sent[0].Secret != "typed" {
+		t.Fatalf("test with a typed password: %+v", sent)
+	}
+	do(t, "PUT", one, form("transmission", "typed"), 200)
+	// The plugin already has it, so later edits and tests don't ask.
+	do(t, "PUT", one, form("transmission", ""), 200)
+	do(t, "POST", one+"/test", form("transmission", secrets.Masked), 200)
+	// Another plugin is someone new; the built-in code is not.
+	do(t, "PUT", one, form("other", ""), 409)
+	do(t, "PUT", one, form("", ""), 200)
+	do(t, "PUT", one, form("transmission", ""), 409)
+}
+
+// With no saved password there is nothing to protect.
+func TestPluginServeWithoutAPasswordAsksNothing(t *testing.T) {
+	saved := domain.Downloader{Adapter: "transmission", Protocol: "torrent", Name: "T", URL: "http://transmission:9091", Category: "holyarrs"}
+	plugin := "transmission"
+	m := &Manager{PluginServe: func(string, PluginConn) Engine { return &pluginClient{} }}
+	if _, _, err := m.CheckTyped(context.Background(), saved, Input{Name: "T", Plugin: &plugin}); err != nil {
+		t.Fatal(err)
+	}
+}

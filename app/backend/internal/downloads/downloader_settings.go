@@ -44,7 +44,10 @@ var (
 	ErrAfterImportSame = errors.New("the category after import must differ from the Downloader's own categories")
 	// ErrPluginServe means the plugin named to serve a Downloader cannot.
 	ErrPluginServe = errors.New("only a Transmission Downloader can be served by a plugin for now, named by the plugin's id (lowercase letters, digits and dashes)")
-	ErrBusy        = errors.New("this Downloader still has active downloads; pause it and let them finish first (its category and address cannot change, and it cannot be removed, while they run)")
+	// ErrPluginKey keeps a stored password from going to a plugin the owner
+	// did not type it for.
+	ErrPluginKey = errors.New("type the password again to let a plugin serve this Downloader, so the saved one is never given to it by itself")
+	ErrBusy      = errors.New("this Downloader still has active downloads; pause it and let them finish first (its category and address cannot change, and it cannot be removed, while they run)")
 )
 
 // Input holds the fields a caller sets when saving a Downloader.
@@ -154,7 +157,7 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 			return ErrPendingAttempt
 		}
 		oldHost, oldCat := hostOf(d.URL), strings.Join(mainCategories(d), "/")
-		oldLogin := d.Username != ""
+		oldLogin, oldPlugin := d.Username != "", d.Plugin
 		if err := fill(in, &d, false); err != nil {
 			return err
 		}
@@ -195,6 +198,9 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 		}
 		if hostOf(d.URL) != oldHost && d.SecretRef != nil && in.Secret == "" {
 			return ErrKeyAgain
+		}
+		if newPlugin(d.Plugin, oldPlugin) && d.SecretRef != nil && in.Secret == "" {
+			return ErrPluginKey
 		}
 		if err := putSecret(tx, v, &d, in.Secret, by); err != nil {
 			return err
