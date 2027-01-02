@@ -26,9 +26,9 @@ In **Settings > Subtitles**, untick **Search subtitles for movies** or **Search 
 
 ## See what is missing
 
-Open **Library > Missing subtitles**. Each row is a movie or episode that lacks a subtitle, with the reason (not looked for yet, not found yet, or nothing over the Pass mark yet) and the next try. A title removed from the Library is left out, even when its files stay on disk.
+Open **Library > Missing subtitles**. Each row is a movie or episode that lacks a subtitle, with the reason (not looked for yet, not found yet, or nothing over the Pass mark yet) and the next try. On a phone the list has one row for each movie or show: tap it to see the languages or episodes it misses, the reason and **Search**. A title removed from the Library is left out, even when its files stay on disk.
 
-- Filter by language, by movies or episodes, and by title: type part of its name or its year and pick it from the list, or click × to show every title again. The page address keeps your filters, so you can bookmark a view.
+- Filter by language, by movies or episodes, and by title: type part of its name or its year and pick it from the list, or click × to show every title again. With a language, movies or episodes picked, the list only offers titles that match them. The page address keeps your filters, so you can bookmark a view.
 - **Search all** searches every row in the filtered list and shows progress.
 - **Search** on a row searches that one file.
 

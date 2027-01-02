@@ -168,6 +168,30 @@ func TestAria2MagnetAdd(t *testing.T) {
 	}
 }
 
+// The Source's seed goal goes with the add, so aria2 seeds that long.
+func TestAria2AddSendsSeedGoal(t *testing.T) {
+	ratio, minutes := 2.5, 4320
+	for _, c := range []struct {
+		name            string
+		goal            *domain.SeedGoal
+		ratio, seedTime any
+	}{
+		{"no goal", nil, nil, nil},
+		{"ratio", &domain.SeedGoal{Ratio: &ratio}, "2.5", "525600"},
+		{"time", &domain.SeedGoal{Minutes: &minutes}, "0", "4320"},
+		{"both", &domain.SeedGoal{Ratio: &ratio, Minutes: &minutes}, "2.5", "4320"},
+	} {
+		f := &fakeAria2{}
+		e := NewAria2(startAria2(t, f), "", nil)
+		if _, err := e.Add(context.Background(), AddRequest{URL: "magnet:?xt=urn:btih:" + a2Other, Category: "movies", SeedGoal: c.goal}); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if o := f.adds[0].opts; o["seed-ratio"] != c.ratio || o["seed-time"] != c.seedTime {
+			t.Errorf("%s: sent %v", c.name, o)
+		}
+	}
+}
+
 // aria2 copies its global options onto every job it takes, so its own --pause or
 // --pause-metadata would leave a grab, or the content job a magnet hands over to,
 // paused with nobody to start it. HolyArrs asks for them started.
@@ -454,5 +478,59 @@ func TestAria2SizeRefusalIsFinal(t *testing.T) {
 	_, err := e.Add(context.Background(), AddRequest{File: big, Category: "movies", AllowLocal: true})
 	if err == nil || errors.Is(err, ErrUncertain) || !errors.Is(err, ErrTooLarge) || f.cuts != 1 {
 		t.Errorf("got %v after %d sends, want a final size refusal", err, f.cuts)
+	}
+}
+
+// aria2 was held to a goal only when the torrent's own options say so: one
+// sent without it keeps aria2's 1.0 and no time.
+func TestAria2HeldToTheSeedGoal(t *testing.T) {
+	ratio, minutes := 2.0, 4320
+	both := domain.SeedGoal{Ratio: &ratio, Minutes: &minutes}
+	days := domain.SeedGoal{Minutes: &minutes}
+	for name, c := range map[string]struct {
+		sent, want *domain.SeedGoal
+		held       bool
+		own        float64
+		time       string // the seed-time of aria2's own settings
+	}{
+		"sent with both": {&both, &both, true, 2, ""}, "sent with the time": {&days, &days, true, 3, ""},
+		"sent without": {nil, &days, false, 0, ""}, "sent without, both asked": {nil, &both, false, 1, ""},
+		"time raised since":                  {&days, &domain.SeedGoal{Minutes: ptr(10000)}, false, 0, ""},
+		"its own time, reached":              {nil, &days, true, 0.3, "10000"},
+		"its own time, its ratio came first": {nil, &days, false, 1, "10000"},
+		"its own time with a fraction":       {nil, &days, true, 0.3, "4320.5"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &fakeAria2{opts: map[string]string{"seed-ratio": "1.0"}}
+			if c.time != "" {
+				f.opts["seed-time"] = c.time
+			}
+			e := NewAria2(startAria2(t, f), "", nil)
+			id, err := e.Add(context.Background(), AddRequest{URL: a2Source(t, rtTorrentFile("Lab.mkv", []byte("x"))), Category: "holyarrs", AllowLocal: true, SeedGoal: c.sent})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := aria2Held(context.Background(), e, id, *c.want, c.own); got != c.held {
+				t.Fatalf("held %v, want %v", got, c.held)
+			}
+			f.optionFault = true
+			if held, err := aria2Held(context.Background(), e, id, *c.want, c.own); held || err == nil {
+				t.Fatal("held while aria2 does not say")
+			}
+		})
+	}
+}
+
+// Seeding torrents take download places unless aria2 is told otherwise.
+func TestAria2HealthSaysSeedingTakesDownloadPlaces(t *testing.T) {
+	for value, want := range map[string]bool{"false": true, "true": false} {
+		f := &fakeAria2{opts: map[string]string{"bt-detach-seed-only": value}}
+		h, err := NewAria2(startAria2(t, f), "", nil).Health(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(h.Note, "bt-detach-seed-only"); got != want {
+			t.Errorf("%s: note %q", value, h.Note)
+		}
 	}
 }

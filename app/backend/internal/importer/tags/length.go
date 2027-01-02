@@ -5,14 +5,16 @@ import (
 	"encoding/binary"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 )
 
 // maxSync is how far past the tag a first MP3 frame is looked for.
 const maxSync = 64 << 10
 
-// LengthFile is the play length of an MP3, FLAC, MP4 (.m4a) or Ogg (.opus, .ogg) file in
+// LengthFile is the play length of an MP3, FLAC, MP4 (.m4a), Ogg (.opus, .ogg), WAV or AIFF file in
 // milliseconds, read from its headers only (a FLAC STREAMINFO block, an MP4
-// movie header, the last Ogg page, an MP3 Xing or VBRI header, or a constant bitrate times the size); 0 when it cannot be told.
+// movie header, the last Ogg page, the WAV or AIFF chunks, an MP3 Xing or VBRI header, or a constant bitrate times the size); 0 when it cannot be told.
 func LengthFile(path string) int {
 	fi, err := os.Lstat(path)
 	if err != nil || !fi.Mode().IsRegular() {
@@ -23,11 +25,16 @@ func LengthFile(path string) int {
 		return 0
 	}
 	defer f.Close()
-	return Length(f, fi.Size())
+	// Any data can hold bytes that look like an MP3 frame, so only .mp3 files are
+	// searched.
+	return length(f, fi.Size(), strings.EqualFold(filepath.Ext(path), ".mp3"))
 }
 
-// Length is LengthFile for an open file of size bytes.
-func Length(r io.ReadSeeker, size int64) int {
+// Length is LengthFile for an open file of size bytes, searched for an MP3
+// frame when it is no other format.
+func Length(r io.ReadSeeker, size int64) int { return length(r, size, true) }
+
+func length(r io.ReadSeeker, size int64, mp3 bool) int {
 	var h [10]byte
 	if _, err := io.ReadFull(r, h[:4]); err != nil {
 		return 0
@@ -65,6 +72,9 @@ func Length(r io.ReadSeeker, size int64) int {
 		if _, err := io.ReadFull(r, h[4:8]); err == nil && string(h[4:8]) == "ftyp" {
 			return mp4Length(r)
 		}
+	}
+	if ms, may := chunkLength(r, start, size, mp3); !may {
+		return ms
 	}
 	if _, err := r.Seek(start, io.SeekStart); err != nil {
 		return 0

@@ -101,6 +101,8 @@ export function episodeBits(ep: string | undefined): string[] {
 	if (!m) return [s];
 	const two = (v: string) => String(Number(v)).padStart(2, '0');
 	const code = `S${two(m[1])} E${two(m[2])}${m[3] ? `–${two(m[3])}` : ''}`;
+	// A pack: "S01E01-E02, 2 episodes" is the range; a gappy list stays whole.
+	if (m[4].startsWith(',')) return /^, \d+ episodes$/.test(m[4]) ? [code] : [s];
 	const name = m[4].trim();
 	return name && !fakeEpisodeName(name) ? [code, name] : [code];
 }

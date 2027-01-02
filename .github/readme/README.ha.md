@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> manhaja ɗaya ce da kuke gudanarwa a sabarku don shirye-shirye, fina-finai da kiɗa.<br>Ku duba abin da ake da shi kamar a manhajar streaming, ku buƙaci abin da kuke so, ita kuma za ta yi sauran.</p>
 
-<p align="center"><b>Saukewa kusan 16.1 MB · RAM kusan 93 MiB idan ba ta aikin komai a sabuwar girkawa · amd64, arm64, armv7</b><br><sub>Manhajoji shida da take maye gurbinsu na buƙatar saukewar 685.0 MB gaba ɗaya.</sub></p>
+<p align="center"><b>Saukewa kusan 19.8 MB · RAM kusan 93 MiB idan ba ta aikin komai a sabuwar girkawa · amd64, arm64, armv7</b><br><sub>Manhajoji shida da take maye gurbinsu na buƙatar saukewar 697.1 MB gaba ɗaya.</sub></p>
 
 <p align="center"><a href="#quick-start">Fara da sauri</a> · <a href="#why">Dalili</a> · <a href="#what-it-does">Abin da take yi</a> · <a href="#moving">Ƙaura daga wasu manhajoji</a> · <a href="#manual">Littafin bayani</a> · <a href="#help">Taimako</a></p>
 
@@ -101,10 +101,10 @@ Shi ya sa na gina ta.
 
 | Manhaja | Saukewa (amd64) | RAM idan ba ta aikin komai | Lokacin farawa |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr da Overseerr | 685.0 MB | 793.4 MiB | sakan 13.73 |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **sakan 0.51** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr da Overseerr | 697.1 MB | 793.4 MiB | sakan 13.73 |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **sakan 0.51** |
 
-<sub>Ta fi su ƙanƙanta kusan sau 43, RAM da take ci ya fi nasu ƙaranci sau 8.5, kuma tana farawa cikin rabin sakan. Girman saukewa shi ne wanda Docker Hub ke nunawa (images na linuxserver.io, amd64), an auna ranar 2026-11-13. An auna RAM da lokacin farawa ranar 2026-12-06 a sabbin girkawa, HolyArrs 1.3.28.</sub>
+<sub>Ta fi su ƙanƙanta kusan sau 35, RAM da take ci ya fi nasu ƙaranci sau 8.5, kuma tana farawa cikin rabin sakan. Girman saukewa shi ne wanda Docker Hub ke nunawa (images na linuxserver.io, amd64), an auna ranar 2027-01-01. An auna RAM da lokacin farawa ranar 2026-12-06 a sabbin girkawa, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Wani ya buƙaci fim ko shiri. HolyArrs na bincika indexers ɗinku, ta zaɓi rele
 | 🔌 **API na tsofaffin manhajoji** | Seerr, Prowlarr, Bazarr, Unpackerr da Homepage na ci gaba da aiki da zarar kun kunna shi. |
 | 🗝️ **Ba a buƙatar mabuɗan API** | Sunaye, hotuna da jadawalai na zuwa ne daga sabar bayanai ta HolyArrs. Kuna kuma iya amfani da mabuɗanku ko sabarku. |
 | 🔒 **Mabuɗai a ɓoyayyen tsari** | Kalmomin sirri da mabuɗan da aka ajiye na kulle da babban mabuɗi da ke cikin babban fayil ɗin config ɗinku. |
-| 🪶 **Ƙarama ce sosai** | Image mai girman kusan 16.1 MB, babu komai a ciki sai HolyArrs. |
+| 🪶 **Ƙarama ce sosai** | Image mai girman kusan 19.8 MB, babu komai a ciki sai HolyArrs. |
 
 <details>
 <summary><b>Ku ga yadda kowane shafi ke aiki</b></summary>

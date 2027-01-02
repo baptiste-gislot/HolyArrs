@@ -8,6 +8,7 @@
 	import { appPath, to } from '../core/paths.ts';
 	import { dlScope, pluginScope, registerField, rememberReturn, searchField, searchHooks } from '../core/search-field.svelte.ts';
 	import { api } from '../core/api.ts';
+	import { session } from '../core/session.svelte.ts';
 	import { inSettings, settingsFind } from '../core/settings-find.svelte.ts';
 
 	// The one search field in the top bar. Typing or Enter opens the Search page with the words; clicking an empty field opens it on Browse. Focus alone never moves the page (WCAG 3.2.1), so Tab passes through. Escape clears the words; a second Escape closes Search.
@@ -22,12 +23,19 @@
 	const plScoped = $derived(pluginScope.on && appPath(page.url.pathname).startsWith('/add-ons'));
 	const scoped = $derived(dlScoped || plScoped);
 	const scope = $derived(plScoped ? pluginScope : dlScope);
-	// In Settings the field searches settings instead, with results on the Settings home.
-	const settings = $derived(inSettings(appPath(page.url.pathname)));
+	// In Settings the field searches settings instead, with results on the Settings home, for people who can open it.
+	const settings = $derived(inSettings(appPath(page.url.pathname)) && (session.can('settings') || session.can('users')));
 	const shown = $derived(settings ? settingsFind.term : scoped ? scope.term : searchField.term);
+	let leaving = false;
 	function settingsTyped(v: string) {
 		settingsFind.term = v;
-		if (appPath(page.url.pathname) !== '/settings' && v.trim()) void goto(to('/settings')).then(() => el?.focus());
+		if (leaving || appPath(page.url.pathname) === '/settings' || !v.trim()) return;
+		// The Settings home has its own field, so the typing goes on there, found by id. One move only:
+		// letters typed while the page appears must not start another.
+		leaving = true;
+		void goto(to('/settings'))
+			.then(() => document.getElementById('settings-find')?.focus())
+			.finally(() => (leaving = false));
 	}
 	// In Settings, "/" anywhere outside a field jumps to this search field.
 	function slash(e: KeyboardEvent) {

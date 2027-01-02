@@ -344,7 +344,7 @@ test('empty pages say what to do next', async () => {
 	await expect(page.getByRole('heading', { name: 'Nothing coming up' })).toBeVisible();
 	await page.goto('/search');
 	await expect(page.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
-	await expect(page.getByRole('combobox', { name: 'Search for a title, an artist or a person' })).toBeVisible();
+	await expect(page.getByRole('combobox', { name: 'Search movies, shows, music or people' })).toBeVisible();
 });
 
 test('searching Settings for Leaving soon opens Clean-up rules', async () => {
@@ -388,7 +388,7 @@ test('settings pages render their forms', async () => {
 	await page.goto('/settings/sign-in');
 	await expect(page.getByText('Skip sign-in on my local network')).toBeVisible();
 	await page.goto('/health?tab=about');
-	await expect(page.getByText('0.0.0-skeleton', { exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Version' })).toContainText('Version 0.0.0-skeleton');
 	await page.goto('/settings/parts');
 	const stages = page.getByTestId('control-stages');
 	await expect(stages.getByRole('heading', { name: 'Background work' })).toBeVisible();
@@ -490,13 +490,16 @@ test('Library search debounces the indexed query and ignores stale results', asy
 	const calls: string[] = [];
 	let answerSlow: (() => void) | undefined;
 	const slow = new Promise<void>((resolve) => (answerSlow = resolve));
-	await page.route('**/api/v1/titles?*', async (route) => {
-		const query = new URL(route.request().url()).searchParams.get('q') ?? '';
+	// The server searches the list (/library/grid): made-up words are swapped for ones it knows.
+	await page.route('**/api/v1/library/grid?*', async (route) => {
+		const url = new URL(route.request().url());
+		const query = url.searchParams.get('q') ?? '';
+		if (!query) return route.continue();
 		calls.push(query);
 		if (query === 'slow alias') await slow;
 		if (query === 'broken') return route.fulfill({ status: 500, json: { error: 'Library search failed.' } });
-		const titles = query === 'alias café' || query === 'slow alias' ? [driftwood] : [];
-		return route.fulfill({ json: { titles } });
+		if (query === 'alias café' || query === 'slow alias') url.searchParams.set('q', 'driftwood');
+		return route.fulfill({ response: await route.fetch({ url: url.href }) });
 	});
 
 	const find = page.getByTestId('library-find-input');
@@ -541,7 +544,7 @@ test('Library search debounces the indexed query and ignores stale results', asy
 	// The Filter menu and the layout switch stay usable after a failed search.
 	await expect(page.getByRole('button', { name: 'Sort & filter' })).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'View' })).toBeVisible();
-	await page.unroute('**/api/v1/titles?*');
+	await page.unroute('**/api/v1/library/grid?*');
 });
 
 test('desktop pages never scroll sideways', async () => {

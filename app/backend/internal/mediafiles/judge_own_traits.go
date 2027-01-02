@@ -69,6 +69,7 @@ func SetOwnTraits(ts []OwnTrait) {
 		m[t.ID] = o
 	}
 	ownTraits.Store(&m)
+	timedOut.Clear()
 }
 
 // ownMatches is traitMatches for an own trait: the name test finds any term

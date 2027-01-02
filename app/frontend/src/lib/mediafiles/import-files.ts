@@ -2,6 +2,7 @@
 import { episodeCode as code } from '../core/episodes.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
+import { videoLadder } from './video-ladder.ts';
 
 export interface ByHandGuess {
 	title_id?: number;
@@ -9,6 +10,8 @@ export interface ByHandGuess {
 	title_kind?: string;
 	year?: number;
 	version_id?: number;
+	/** The title has other Versions too; version_id is only its main one. */
+	more_versions?: boolean;
 	season?: number;
 	episode?: number;
 	slot_id?: number;
@@ -63,6 +66,7 @@ export interface Pick {
 	version_id?: number;
 	/** Set when the title has several Versions. */
 	version_name?: string;
+	more_versions?: boolean;
 	season?: number;
 	episode?: number;
 	has_file?: boolean;
@@ -88,6 +92,7 @@ export function startPick(f: ByHandFile): Pick | null {
 		title_kind: g.title_kind ?? 'movie',
 		year: g.year || undefined,
 		version_id: g.version_id || undefined,
+		more_versions: g.more_versions,
 		season: g.season,
 		episode: g.episode,
 		has_file: g.has_file,
@@ -155,46 +160,63 @@ export function startTicked(f: ByHandFile, p: Pick | null): boolean {
 	return !blocker(f, p) && !f.note && f.guess.confidence >= 0.7;
 }
 
-/** The one place a pick fills, or empty while it is not fully picked. */
-export function placeOf(p: Pick): string {
-	if (p.title_kind === 'artist') return p.slot_id ? `${p.title_id}:${p.slot_id}` : '';
-	if (p.title_kind === 'show' && (p.season === undefined || p.episode === undefined)) return '';
-	return `${p.title_id}:${p.version_id ?? ''}:${p.season ?? ''}:${p.episode ?? ''}`;
+function videoRank(quality?: string): number {
+	return quality ? videoLadder.indexOf(quality) : -1;
 }
 
-/** The other files aimed at the same place as this one: a place holds one file. */
-export function samePlace(picks: Record<string, Pick | null>, path: string): string[] {
-	const own = picks[path];
-	const place = own ? placeOf(own) : '';
-	return place ? Object.keys(picks).filter((k) => k !== path && picks[k] && placeOf(picks[k]) === place) : [];
+// What the file fills: a track, an episode or a movie. Empty while the Version
+// is only the scan's guess on a title with more of them: another copy may be
+// meant for another Version, so those keep all their ticks.
+export function placeKey(p: Pick | null | undefined): string {
+	if (p?.title_kind === 'artist') return p.slot_id ? `track:${p.title_id}:${p.slot_id}` : '';
+	if (p?.more_versions) return '';
+	if (p?.title_kind === 'show') return p.season !== undefined && p.episode !== undefined ? `show:${p.title_id}:${p.version_id ?? 0}:${p.season}:${p.episode}` : '';
+	return p?.title_kind === 'movie' ? `movie:${p.title_id}:${p.version_id ?? 0}` : '';
 }
 
-// When several ticked files go to the same track, keeps only the surest one ticked
-// (then the bigger file) and returns the paths it unticked.
-export function oneTickPerTrack(files: ByHandFile[], picks: Record<string, Pick | null>, ticked: Record<string, boolean>): Record<string, boolean> {
-	return oneTickPer(files, picks, ticked, (p) => (p.title_kind === 'artist' ? placeOf(p) : ''));
-}
-
-// The same for any place a file can go: place names it, or is empty for a file that is left as it is.
-export function oneTickPer(files: ByHandFile[], picks: Record<string, Pick | null>, ticked: Record<string, boolean>, place: (p: Pick) => string): Record<string, boolean> {
+// When several ticked files go to the same track, episode, or movie, keeps only
+// one ticked: keep, the one the person just chose, else the surest match, then
+// (video) the better quality, then the bigger file.
+export function oneTickPerPlace(files: ByHandFile[], picks: Record<string, Pick | null>, ticked: Record<string, boolean>, keep?: string) {
 	const best = new Map<string, ByHandFile>();
-	const held: Record<string, boolean> = {};
 	for (const f of files) {
 		const p = picks[f.path];
-		const key = ticked[f.path] && p ? place(p) : '';
-		if (!key) continue;
+		const key = placeKey(p);
+		if (!ticked[f.path] || !key) continue;
 		const was = best.get(key);
 		if (!was) {
 			best.set(key, f);
 			continue;
 		}
-		const better = f.guess.confidence > was.guess.confidence || (f.guess.confidence === was.guess.confidence && f.size > was.size);
+		const music = p?.title_kind === 'artist';
+		const better =
+			f.path === keep ||
+			(was.path !== keep && (f.guess.confidence - was.guess.confidence || (music ? 0 : videoRank(f.quality) - videoRank(was.quality)) || f.size - was.size) > 0);
 		const lose = better ? was : f;
 		if (better) best.set(key, f);
 		ticked[lose.path] = false;
-		held[lose.path] = true;
 	}
-	return held;
+}
+
+// After the person matched the file at path by hand: it keeps its new place,
+// and the place it left, if no ticked file goes there now, is ticked again as
+// after a scan.
+export function rematched(files: ByHandFile[], picks: Record<string, Pick | null>, ticked: Record<string, boolean>, path: string, was: string) {
+	const there = files.filter((f) => f.path !== path && was && placeKey(picks[f.path]) === was);
+	if (!there.some((f) => ticked[f.path])) for (const f of there) ticked[f.path] = startTicked(f, picks[f.path]);
+	oneTickPerPlace(files, picks, ticked, path);
+}
+
+// After the file at path was imported, the others for its place have a file
+// there: Replace is theirs to tick.
+export function filled(files: ByHandFile[], picks: Record<string, Pick | null>, ticked: Record<string, boolean>, path: string) {
+	const key = placeKey(picks[path]);
+	for (const f of files) {
+		const p = picks[f.path];
+		if (f.path === path || !p || !key || placeKey(p) !== key) continue;
+		picks[f.path] = { ...p, has_file: true, replace: false };
+		ticked[f.path] = false;
+	}
 }
 
 // After the album's Pressing changes, its tracks change: files picked for that album (or
@@ -214,7 +236,8 @@ export function rematchAlbum(files: ByHandFile[], picks: Record<string, Pick | n
 			t[f.path] = !!ticked[f.path];
 		}
 	}
-	return { picks: p, ticked: t, held: oneTickPerTrack(files, p, t) };
+	oneTickPerPlace(files, p, t);
+	return { picks: p, ticked: t };
 }
 
 // A pick on the album with its track cleared, for when the album's tracks changed.

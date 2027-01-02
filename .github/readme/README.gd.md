@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b>: aon aplacaid a ruitheas tu fhèin airson nam prògraman, nam filmichean is a’ chiùil agad.<br>Brabhsaich mar ann an aplacaid sruthaidh, iarr na tha thu ag iarraidh, is nì e an còrr.</p>
 
-<p align="center"><b>Mu 16.1 MB ri luchdadh a-nuas · mu 93 MiB de RAM na thàmh air stàladh ùr · amd64, arm64, armv7</b><br><sub>Còmhla, tha 685.0 MB ri luchdadh a-nuas airson nan sia aplacaidean a ghabhas e an àite.</sub></p>
+<p align="center"><b>Mu 19.8 MB ri luchdadh a-nuas · mu 93 MiB de RAM na thàmh air stàladh ùr · amd64, arm64, armv7</b><br><sub>Còmhla, tha 697.1 MB ri luchdadh a-nuas airson nan sia aplacaidean a ghabhas e an àite.</sub></p>
 
 <p align="center"><a href="#quick-start">Tòiseachadh luath</a> · <a href="#why">Carson</a> · <a href="#what-it-does">Na nì e</a> · <a href="#moving">Gluasad o aplacaidean eile</a> · <a href="#manual">An leabhar-mìneachaidh</a> · <a href="#help">Cuideachadh</a></p>
 
@@ -101,10 +101,10 @@ Mar sin thog mi i.
 
 | Aplacaid | Luchdadh a-nuas (amd64) | RAM na thàmh | Deiseil ann an |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr is Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr is Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Mu 43 uair nas lugha, 8.5 uairean nas lugha de RAM, is deiseil ann an leth-dhiog. Meud an luchdaidh a-nuas mar a chithear air Docker Hub (ìomhaighean linuxserver.io, amd64), air a thomhas 2026-11-13. RAM is ùine tòiseachaidh air an tomhas 2026-12-06 air stàlaidhean ùra, HolyArrs 1.3.28.</sub>
+<sub>Mu 35 uair nas lugha, 8.5 uairean nas lugha de RAM, is deiseil ann an leth-dhiog. Meud an luchdaidh a-nuas mar a chithear air Docker Hub (ìomhaighean linuxserver.io, amd64), air a thomhas 2027-01-01. RAM is ùine tòiseachaidh air an tomhas 2026-12-06 air stàlaidhean ùra, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Iarraidh cuideigin tiotal. Lorgaidh HolyArrs sna h-inneacsairean agad, taghaidh 
 | 🔌 **API nan seann aplacaidean** | Cumaidh Seerr, Prowlarr, Bazarr, Unpackerr is Homepage orra ag obair nuair a chuireas tu air e. |
 | 🗝️ **Gun fheum air iuchraichean API** | Thig tiotalan, dealbhan is clàran o fhrithealaiche meata-dàta HolyArrs. Obraichidh na h-iuchraichean no am frithealaiche agad fhèin cuideachd. |
 | 🔒 **Iuchraichean crioptaichte** | Tha faclan-faire is iuchraichean a chaidh a shàbhaladh glaiste le prìomh iuchair a tha sa phasgan rèiteachaidh agad. |
-| 🪶 **Beag bìodach** | Ìomhaigh de mu 16.1 MB gun dad innte ach HolyArrs. |
+| 🪶 **Beag bìodach** | Ìomhaigh de mu 19.8 MB gun dad innte ach HolyArrs. |
 
 <details>
 <summary><b>Faic gach duilleag a’ gluasad</b></summary>

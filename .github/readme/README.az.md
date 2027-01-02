@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> seriallarınız, filmləriniz və musiqiniz üçün öz serverinizdə işləyən tək tətbiqdir.<br>Strim tətbiqi kimi gəzin, istədiyinizi sifariş edin, qalanını o həll edir.</p>
 
-<p align="center"><b>Yükləmə təxminən 16.1 MB · təzə quraşdırmada boş vəziyyətdə təxminən 93 MiB RAM · amd64, arm64, armv7</b><br><sub>Əvəz etdiyi altı tətbiqin yükləməsi birlikdə 685.0 MB-dır.</sub></p>
+<p align="center"><b>Yükləmə təxminən 19.8 MB · təzə quraşdırmada boş vəziyyətdə təxminən 93 MiB RAM · amd64, arm64, armv7</b><br><sub>Əvəz etdiyi altı tətbiqin yükləməsi birlikdə 697.1 MB-dır.</sub></p>
 
 <p align="center"><a href="#quick-start">Tez başlanğıc</a> · <a href="#why">Niyə</a> · <a href="#what-it-does">Nə edir</a> · <a href="#moving">Digər tətbiqlərdən keçid</a> · <a href="#manual">Təlimat</a> · <a href="#help">Kömək</a></p>
 
@@ -101,10 +101,10 @@ Ona görə də onu yaratdım.
 
 | Tətbiq | Yükləmə (amd64) | Boş vəziyyətdə RAM | Hazır olma |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr və Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr və Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Təxminən 43 dəfə kiçik, 8.5 dəfə az RAM və yarım saniyəyə hazır. Yükləmə ölçüsü Docker Hub-da göstərildiyi kimidir (linuxserver.io imicləri, amd64), 2026-11-13 tarixində ölçülüb. RAM və işə düşmə 2026-12-06 tarixində təzə quraşdırmalarda ölçülüb, HolyArrs 1.3.28.</sub>
+<sub>Təxminən 35 dəfə kiçik, 8.5 dəfə az RAM və yarım saniyəyə hazır. Yükləmə ölçüsü Docker Hub-da göstərildiyi kimidir (linuxserver.io imicləri, amd64), 2027-01-01 tarixində ölçülüb. RAM və işə düşmə 2026-12-06 tarixində təzə quraşdırmalarda ölçülüb, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Kimsə bir başlıq sifariş edir. HolyArrs indeksatorlarınızda axtarır, keyf
 | 🔌 **Köhnə tətbiqlərin API-si** | Onu yandırdıqdan sonra Seerr, Prowlarr, Bazarr, Unpackerr və Homepage işləməyə davam edir. |
 | 🗝️ **API açarı lazım deyil** | Başlıqlar, şəkillər və reytinq siyahıları HolyArrs metadata serverindən gəlir. Öz açarlarınız və ya serveriniz də işləyir. |
 | 🔒 **Şifrələnmiş açarlar** | Saxlanılan parollar və açarlar config qovluğunuzda yerləşən əsas açarla kilidlənir. |
-| 🪶 **Kiçicik** | İçində HolyArrs-dan başqa heç nə olmayan təxminən 16.1 MB-lıq imic. |
+| 🪶 **Kiçicik** | İçində HolyArrs-dan başqa heç nə olmayan təxminən 19.8 MB-lıq imic. |
 
 <details>
 <summary><b>Hər səhifəni hərəkətdə görün</b></summary>

@@ -44,7 +44,7 @@
 
 <p align="center">Aip amháin is ea <b>HolyArrs</b> do do chláir, do scannáin agus do chuid ceoil, ar do fhreastalaí féin.<br>Brabhsáil mar a dhéanfá ar aip sruthaithe, iarr an rud atá uait, agus déanfaidh sé an chuid eile.</p>
 
-<p align="center"><b>Thart ar 16.1 MB le híoslódáil · thart ar 93 MiB de RAM agus é díomhaoin ar shuiteáil nua · amd64, arm64, armv7</b><br><sub>Tá 685.0 MB le híoslódáil sna sé aip a nglacann sé a n-áit, le chéile.</sub></p>
+<p align="center"><b>Thart ar 19.8 MB le híoslódáil · thart ar 93 MiB de RAM agus é díomhaoin ar shuiteáil nua · amd64, arm64, armv7</b><br><sub>Tá 697.1 MB le híoslódáil sna sé aip a nglacann sé a n-áit, le chéile.</sub></p>
 
 <p align="center"><a href="#quick-start">Tús tapa</a> · <a href="#why">Cén fáth</a> · <a href="#what-it-does">Cad a dhéanann sé</a> · <a href="#moving">Bogadh ó aipeanna eile</a> · <a href="#manual">An lámhleabhar</a> · <a href="#help">Cabhair</a></p>
 
@@ -101,10 +101,10 @@ Mar sin, thóg mé í.
 
 | Aip | Íoslódáil (amd64) | RAM díomhaoin | Réidh i gceann |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr agus Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr agus Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Tá na sé aip thart ar 43 oiread chomh mór le HolyArrs agus úsáideann siad 8.5 oiread RAM. Bíonn HolyArrs réidh i leathshoicind. Méid na híoslódála mar a thaispeántar ar Docker Hub é (íomhánna linuxserver.io, amd64), tomhaiste 2026-11-13. Tomhaiseadh RAM agus am tosaithe 2026-12-06 ar shuiteálacha nua, HolyArrs 1.3.28.</sub>
+<sub>Tá na sé aip thart ar 35 oiread chomh mór le HolyArrs agus úsáideann siad 8.5 oiread RAM. Bíonn HolyArrs réidh i leathshoicind. Méid na híoslódála mar a thaispeántar ar Docker Hub é (íomhánna linuxserver.io, amd64), tomhaiste 2027-01-01. Tomhaiseadh RAM agus am tosaithe 2026-12-06 ar shuiteálacha nua, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Iarrann duine teideal. Cuardaíonn HolyArrs d'innéacsóirí, roghnaíonn sé an
 | 🔌 **API na seanaipeanna** | Leanann Seerr, Prowlarr, Bazarr, Unpackerr agus Homepage orthu ag obair a luaithe a chuireann tú ar siúl é. |
 | 🗝️ **Níl eochracha API ag teastáil** | Tagann teidil, pictiúir agus cairteacha ó fhreastalaí meiteashonraí HolyArrs. Oibríonn d'eochracha féin nó do fhreastalaí féin freisin. |
 | 🔒 **Eochracha criptithe** | Tá pasfhocail agus eochracha stóráilte faoi ghlas le máistireochair atá i do fhillteán cumraíochta. |
-| 🪶 **Bídeach** | Íomhá thart ar 16.1 MB nach bhfuil rud ar bith inti ach HolyArrs. |
+| 🪶 **Bídeach** | Íomhá thart ar 19.8 MB nach bhfuil rud ar bith inti ach HolyArrs. |
 
 <details>
 <summary><b>Féach gach leathanach ag obair</b></summary>

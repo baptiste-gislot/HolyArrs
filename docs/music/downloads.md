@@ -92,6 +92,8 @@ The file name comes first:
 
 When the name is not enough, HolyArrs reads the file's tags, see [Reading a track's own tags](naming-reference.md#reading-a-tracks-own-tags). When the number points to one track and the title to another, the file is left alone, except in the two cases below. HolyArrs never guesses.
 
+When a track is named like the album, the title after the number counts: `Lab Band - First Light - 10 - Dawn.flac` is "Dawn", not the track "First Light".
+
 Two things count for more than the number when a file's title is not that of the track with its number. The first is the MusicBrainz recording id in its tags, as Picard and beets write it. It counts when no file with another number has the same id and the track has no file of its own in the folder. The second is an exact title. A folder may hold a song in the middle that the chosen pressing does not have, so every later number is too high:
 
 | File | Track |

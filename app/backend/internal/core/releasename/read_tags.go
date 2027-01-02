@@ -11,6 +11,9 @@ func readTags(r *Result, tags []string, flags map[string]bool, h Hints) {
 	for i, t := range tags {
 		low[i] = strings.ToLower(t)
 	}
+	if h.divxFile && !slices.Contains(low, "divx") {
+		low = append(low, "divx") // the extension names the codec too
+	}
 	line := " " + strings.Join(low, " ") + " "
 	has := func(words ...string) bool {
 		for _, w := range words {

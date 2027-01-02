@@ -147,9 +147,15 @@ test('deleting one track with its file moves it to the holding folder; the album
 	await expect(page.getByText(/Files kept/)).toBeVisible();
 	expect(existsSync(wrenFiles.two)).toBe(false);
 	expect(existsSync(wrenFiles.one)).toBe(true);
+	await page.getByRole('tab', { name: 'History', exact: true }).click();
 	const hist = page.getByTestId('album-history');
-	await expect(hist.getByTestId('album-event').filter({ hasText: 'Deleted Copper Wren Low Orbit: track 02 Song 1.2 from the Library' })).toBeVisible();
-	await expect(hist.getByTestId('album-event').filter({ hasText: 'Adopted Copper Wren' })).toHaveCount(0);
+	// Rows on a title's own page leave the name out.
+	await expect(hist.getByRole('button', { name: /^Deleted/ })).toBeVisible();
+	await expect(hist).not.toContainText('Adopted');
+	// The row leaves out which track; the record behind it names it.
+	const artist = page.url().match(/\/library\/(\d+)/)![1];
+	const { events } = (await (await page.request.get(`/api/v1/events?title=${artist}&limit=50`)).json()) as { events: { Summary: string }[] };
+	expect(events.map((e) => e.Summary)).toContain('Deleted Copper Wren Low Orbit: track 02 Song 1.2 from the Library');
 	await axe(page, 'album with history');
 });
 
@@ -177,11 +183,12 @@ test('Link a folder shows each file and its track first, then links on confirm',
 	await expect(sheet.getByRole('status')).toContainText('1 not matched');
 	expect(existsSync(join(spare, '02 - Song 1.2.mp3'))).toBe(true);
 	await sheet.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByTestId('album').filter({ hasText: 'Low Orbit' }).getByTestId('album-count')).toHaveText('2 / 2');
+	await expect(page.getByTestId('album').filter({ hasText: 'Low Orbit' })).toContainText('2 / 2');
 });
 
 test('the Calendar lists album release days under Music', async () => {
-	await page.goto('/calendar?titles=music&month=2019-04');
+	// The view is named: an earlier spec may have left List saved on the account.
+	await page.goto('/calendar?titles=music&month=2019-04&view=cards');
 	const entry = page.getByTestId('cal-cards').getByRole('link', { name: 'Harbour Songs' }).first();
 	await expect(entry).toBeVisible();
 	await expect(entry).toHaveAttribute('href', /\/library\/\d+\/albums\/\d+$/);
@@ -190,9 +197,10 @@ test('the Calendar lists album release days under Music', async () => {
 	const item = page.getByTestId('cal-item').filter({ hasText: 'Harbour Songs' });
 	await expect(item).toContainText('Album');
 	await expect(item).toHaveClass(/\bk-album\b/);
+	// Checked with music on screen, before the switch scrolls the list under the floating toolbar.
+	await axe(page, 'calendar with music');
 	await page.getByTestId('cal-titles').getByRole('radio', { name: 'Movies' }).click();
 	await expect(page.getByTestId('cal-item').filter({ hasText: 'Harbour Songs' })).toHaveCount(0);
-	await axe(page, 'calendar with music');
 });
 
 test('the album page, import and delete work at phone width', async ({ browser }) => {
@@ -275,10 +283,10 @@ test('deleting the whole artist with Never-add keeps files it only found and lea
 	// The Library card opens the music artist page; Delete artist sits in the Library tab of its Library page.
 	await openInLibrary(page);
 	await artistSetting(page, /^Delete artist/);
-	const dialog = page.getByTestId('delete-sheet');
+	const dialog = page.getByRole('dialog', { name: 'Delete Copper Wren?' });
 	await dialog.getByRole('switch', { name: /Never add again/ }).click();
-	await expect(dialog.getByTestId('delete-plan')).toContainText('Leaves your Library');
-	await expect(dialog.getByTestId('delete-plan')).toContainText('Lists never add it again');
+	await expect(dialog).toContainText('Leaves your Library');
+	await expect(dialog).toContainText('Lists never add it again');
 	await dialog.getByRole('button', { name: 'Delete artist', exact: true }).click();
 	await expect(page).toHaveURL(/\/library(\?|$)/);
 	for (const f of [wrenFiles.one, wrenFiles.single, wrenFiles.loose]) expect(existsSync(f), f).toBe(true);

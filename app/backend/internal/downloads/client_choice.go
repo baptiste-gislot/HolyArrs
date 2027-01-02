@@ -297,6 +297,15 @@ func (m *Manager) sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
+// downloaderAnswered reports whether NZBGet's own reply, whole or cut off,
+// already came over HTTP, so a TLS probe of its port would only log a warning
+// there. A bare HTTP status is still probed: a web server in front answers 400
+// to plain HTTP on its HTTPS port.
+func downloaderAnswered(err error) bool {
+	var reply nzbgetReply
+	return errors.As(err, &reply) || errors.Is(err, errNZBGetCutOff)
+}
+
 // downloaderFailed records a failed call: the state in plain words, the error
 // (never a key, since adapters strip addresses) and a back-off. A call the
 // breaker held back never reached the Downloader, so it adds nothing: a short
@@ -313,9 +322,11 @@ func (m *Manager) downloaderFailed(ctx context.Context, d domain.Downloader, cau
 	last := firstLine(cause.Error())
 	// A bare timeout or hang-up gets the Test's second look, so health keeps
 	// naming http or https after the next check.
-	if c := doctor.Of(cause); (c == doctor.Unknown || c == doctor.Timeout) && !errors.Is(cause, context.Canceled) {
-		if found := secondLook(cause, d.URL, d.AllowLocal); found != c && found != doctor.Unknown {
-			last = doctor.Line(found)
+	if !downloaderAnswered(cause) {
+		if c := doctor.Of(cause); (c == doctor.Unknown || c == doctor.Timeout) && !errors.Is(cause, context.Canceled) {
+			if found := secondLook(cause, d.URL, d.AllowLocal); found != c && found != doctor.Unknown {
+				last = doctor.Line(found)
+			}
 		}
 	}
 	// One line when it goes down or the error changes, not one per check.

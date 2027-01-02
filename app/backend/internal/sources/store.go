@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -49,26 +51,47 @@ var startedAt = time.Now()
 
 const startupGrace = 15 * time.Minute
 
-func pauseSourceTx(tx *sql.Tx, ctx context.Context, sourceID int64, kind, detail string, wait time.Duration) (n int, until time.Time, paused bool, err error) {
+// Failures without any connection stop counting at unreachedMost, so an outage
+// on this side does not leave a long wait behind, neither now nor at the
+// Source's next failure. Tries HolyArrs then holds back itself change nothing.
+func pauseSourceTx(tx *sql.Tx, ctx context.Context, sourceID int64, kind, detail string, wait time.Duration, cause error) (n int, until time.Time, paused bool, err error) {
 	var failures sql.NullString
-	err = tx.QueryRowContext(ctx, `SELECT json_extract(extra, '$.failures') FROM sources WHERE id = ? AND state != 'disabled'`, sourceID).Scan(&failures)
+	var state, mark string
+	err = tx.QueryRowContext(ctx, `SELECT json_extract(extra, '$.failures'), state, COALESCE(json_extract(extra, '$.unreached'), '') FROM sources WHERE id = ? AND state != 'disabled'`, sourceID).Scan(&failures, &state, &mark)
 	if err != nil {
 		return 0, time.Time{}, false, err
 	}
 	n, _ = strconv.Atoi(failures.String)
-	n++
+	down := unreached(cause)
+	// The mark says the last real call was unreached; a call held back has
+	// nothing to say about that.
+	if !errors.Is(cause, outbound.ErrSuppressed) {
+		mark = ""
+		if down {
+			mark = "1"
+		}
+	} else if mark != "" && state == "paused" {
+		return n, time.Time{}, false, nil
+	}
+	if !down || n < unreachedMost {
+		n++
+	}
 	if time.Since(startedAt) < startupGrace {
 		// Failures while a VPN or other container is still starting do not
 		// count up, so the Source is tried again a minute after it is up and
 		// the back-off starts from the beginning once the grace is over.
 		n = 1
 	}
-	until = time.Now().UTC().Add(max(wait, Backoff(n)))
+	step := n
+	if down {
+		step = min(n, unreachedMost)
+	}
+	until = time.Now().UTC().Add(max(wait, Backoff(step)))
 	now := time.Now().UTC()
 	res, err := tx.ExecContext(ctx, `UPDATE sources SET state = 'paused', pause_reason = ?, paused_until = ?,
-			extra = CASE WHEN ? = '' THEN json_remove(json_set(extra, '$.failures', ?), '$.block') ELSE json_set(extra, '$.failures', ?, '$.block', ?) END,
+			extra = json_set(CASE WHEN ? = '' THEN json_remove(json_set(extra, '$.failures', ?), '$.block') ELSE json_set(extra, '$.failures', ?, '$.block', ?) END, '$.unreached', ?),
 			updated_at = ?, updated_by = ? WHERE id = ? AND state != 'disabled'`,
-		kind, database.FormatTime(until), detail, strconv.Itoa(n), strconv.Itoa(n), detail, database.FormatTime(now), systemActor(), sourceID)
+		kind, database.FormatTime(until), detail, strconv.Itoa(n), strconv.Itoa(n), detail, mark, database.FormatTime(now), systemActor(), sourceID)
 	if err != nil {
 		return n, until, false, err
 	}
@@ -126,7 +149,7 @@ func recoverSourceTx(tx *sql.Tx, ctx context.Context, sourceID int64) error {
 			updated_at = ?, updated_by = ? WHERE id = ? AND state = 'paused'`, now, systemActor(), sourceID); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE sources SET extra = json_remove(extra, '$.failures', '$.block', '$.test_failed', '$.cause'), updated_at = ?, updated_by = ?
+	_, err := tx.ExecContext(ctx, `UPDATE sources SET extra = json_remove(extra, '$.failures', '$.block', '$.test_failed', '$.cause', '$.unreached'), updated_at = ?, updated_by = ?
 			WHERE id = ? AND (json_extract(extra, '$.failures') IS NOT NULL OR json_extract(extra, '$.block') IS NOT NULL
 			OR json_extract(extra, '$.test_failed') IS NOT NULL)`, now, systemActor(), sourceID)
 	return err

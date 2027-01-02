@@ -396,7 +396,7 @@ func (m *Manager) passOverTx(ctx context.Context, tx *sql.Tx, releaseID int64, b
 	_, err := tx.ExecContext(ctx, `UPDATE releases SET state = 'passed_over', hold_until = NULL, updated_at = ?, updated_by = ?
 		WHERE id = ? AND state = 'chosen'
 		AND NOT EXISTS (SELECT 1 FROM slots WHERE chosen_release_id = releases.id)
-		AND NOT EXISTS (SELECT 1 FROM downloads WHERE release_id = releases.id)`,
+		AND NOT EXISTS (SELECT 1 FROM downloads WHERE release_id = releases.id AND state NOT IN (`+gonePendingStates+`))`,
 		database.FormatTime(m.now()), actorJSONText(by), releaseID)
 	return err
 }

@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> téh hiji aplikasi di server anjeun sorangan pikeun séri, pilem jeung musik.<br>Sungsi judulna saperti dina aplikasi streaming, pénta nu dipikahayang, sésana diurus ku HolyArrs.</p>
 
-<p align="center"><b>Undeuranana kira-kira 16.1 MB · RAM kira-kira 93 MiB waktu nganggur dina pamasangan anyar · amd64, arm64, armv7</b><br><sub>Genep aplikasi nu diganti ku HolyArrs undeuranana 685.0 MB mun dijumlahkeun.</sub></p>
+<p align="center"><b>Undeuranana kira-kira 19.8 MB · RAM kira-kira 93 MiB waktu nganggur dina pamasangan anyar · amd64, arm64, armv7</b><br><sub>Genep aplikasi nu diganti ku HolyArrs undeuranana 697.1 MB mun dijumlahkeun.</sub></p>
 
 <p align="center"><a href="#quick-start">Mimitian gancang</a> · <a href="#why">Naha dijieun</a> · <a href="#what-it-does">Naon gunana</a> · <a href="#moving">Pindah ti aplikasi séjén</a> · <a href="#manual">Buku pituduh</a> · <a href="#help">Pitulung</a></p>
 
@@ -101,10 +101,10 @@ Jadi ku kuring dijieun.
 
 | Aplikasi | Undeuran (amd64) | RAM waktu nganggur | Siap dina |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr jeung Overseerr | 685.0 MB | 793.4 MiB | 13.73 dtk |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 dtk** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr jeung Overseerr | 697.1 MB | 793.4 MiB | 13.73 dtk |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 dtk** |
 
-<sub>Kira-kira 43 kali leuwih leutik, RAM 8.5 kali leuwih saeutik, jeung siap dina satengah detik. Ukuran undeuran sakumaha nu ditémbongkeun di Docker Hub (image linuxserver.io, amd64), diukur 2026-11-13. RAM jeung waktu ngamimitian diukur 2026-12-06 dina pamasangan anyar, HolyArrs 1.3.28.</sub>
+<sub>Kira-kira 35 kali leuwih leutik, RAM 8.5 kali leuwih saeutik, jeung siap dina satengah detik. Ukuran undeuran sakumaha nu ditémbongkeun di Docker Hub (image linuxserver.io, amd64), diukur 2027-01-01. RAM jeung waktu ngamimitian diukur 2026-12-06 dina pamasangan anyar, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Aya nu ménta hiji judul. HolyArrs néangan di indexer anjeun, milih rilisan pan
 | 🔌 **API aplikasi heubeul** | Seerr, Prowlarr, Bazarr, Unpackerr jeung Homepage tetep jalan sanggeus ieu dihurungkeun. |
 | 🗝️ **Teu butuh konci API** | Judul, gambar jeung tangga lagu asalna ti server métadata HolyArrs. Konci atawa server anjeun sorangan ogé bisa dipaké. |
 | 🔒 **Konci diénkripsi** | Kecap sandi jeung konci nu disimpen dikonci ku konci utama nu aya dina folder config anjeun. |
-| 🪶 **Leutik pisan** | Image kira-kira 16.1 MB, eusina ngan HolyArrs. |
+| 🪶 **Leutik pisan** | Image kira-kira 19.8 MB, eusina ngan HolyArrs. |
 
 <details>
 <summary><b>Tingali unggal kaca keur dipaké</b></summary>

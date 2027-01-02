@@ -371,7 +371,30 @@ func sideCandidates(dir string, plan []mediafiles.PlanStep) (files []string, rea
 // says which files are complete; the others are left for later, and so is
 // the single-video rule: the other videos may not be on disk yet.
 func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []mediafiles.PlanStep, res []mediafiles.PlaceResult, show bool, ready func(string) bool) {
-	cfg := ReadSideFiles(ctx, im.Store.Read())
+	im.bringSides(ctx, from, plan, res, show, ready, false)
+}
+
+// placeFreedSides is placeSideFiles again, after a replacement's Event moved
+// the old video's subtitles aside. The first pass logged every name that was
+// taken, so this one logs only what it still brought in.
+func (im *Importer) placeFreedSides(ctx context.Context, from string, plan []mediafiles.PlanStep, res []mediafiles.PlaceResult, show bool, ready func(string) bool) {
+	im.bringSides(ctx, from, plan, res, show, ready, true)
+}
+
+// replacing keeps, of what was placed, the videos that replace the old File.
+func replacing(res []mediafiles.PlaceResult, olds map[int][]mediafiles.File, oldID int64) []mediafiles.PlaceResult {
+	out := slices.Clone(res)
+	for i := range out {
+		if !slices.ContainsFunc(olds[i], func(f mediafiles.File) bool { return f.ID == oldID }) {
+			out[i].Outcome = ""
+		}
+	}
+	return out
+}
+
+func (im *Importer) bringSides(ctx context.Context, from string, plan []mediafiles.PlanStep, res []mediafiles.PlaceResult, show bool, ready func(string) bool, again bool) {
+	// The old video's subtitles may be held already, so a cancel must not leave none.
+	cfg := ReadSideFiles(context.WithoutCancel(ctx), im.Store.Read())
 	if !cfg.On {
 		return
 	}
@@ -388,7 +411,7 @@ func (im *Importer) placeSideFiles(ctx context.Context, from string, plan []medi
 			continue
 		}
 		for _, sf := range sidesOf(from, s, plan, show, cfg.Types, ready) {
-			placeSideFile(sf, ops)
+			placeSideFile(sf, ops, again)
 		}
 	}
 }
@@ -406,16 +429,21 @@ func sidesOf(from string, s mediafiles.PlanStep, plan []mediafiles.PlanStep, sho
 }
 
 // placeSideFile places one side file, keeping any file already at its target.
-func placeSideFile(sf sideFile, ops Ops) {
+func placeSideFile(sf sideFile, ops Ops, again bool) {
 	if _, err := os.Lstat(sf.target); err == nil {
 		if sameFileSize(sf.src, sf.target) {
 			return // brought in before
 		}
-		log.Printf("importer: kept %s already in the Library; the side file %s was not brought in", sf.target, sf.src)
+		if !again {
+			log.Printf("importer: kept %s already in the Library; the side file %s was not brought in", sf.target, sf.src)
+		}
 		return
 	}
 	r := place(mediafiles.PlanStep{SourceFile: sf.src, TargetPath: sf.target, Method: "hardlink"}, ops, time.Time{})
-	if r.Outcome != "placed" {
+	switch {
+	case r.Outcome != "placed":
 		log.Printf("importer: side file %s not brought in: %s", sf.src, r.Error)
+	case again:
+		log.Printf("importer: side file %s was brought in as %s after the old video was replaced", sf.src, sf.target)
 	}
 }

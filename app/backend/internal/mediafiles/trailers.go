@@ -307,7 +307,7 @@ func safeName(s string) string {
 	return s
 }
 
-var trailerVideo = map[string]bool{".mp4": true, ".mkv": true, ".mov": true, ".m4v": true, ".avi": true, ".webm": true, ".ts": true, ".wmv": true}
+var trailerVideo = map[string]bool{".mp4": true, ".mkv": true, ".mov": true, ".m4v": true, ".avi": true, ".webm": true, ".ts": true, ".wmv": true, ".divx": true}
 
 // findTrailer answers a trailer already beside the title ("" for none), so
 // one put there by hand or by another app is left alone.

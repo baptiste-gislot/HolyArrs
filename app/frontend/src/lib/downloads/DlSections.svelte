@@ -34,6 +34,7 @@
 	import { controllable, pausable } from './usenet.ts';
 	import { poster, who } from './row-art.ts';
 	import { NO_LABELS, byClient, byLabels, byTracker, countLabel, flipLabel, labelOptions, liveKeys, labelsFrom, labelsInto, pickRange, toolbarTargets, trackerOptions, type BulkAction, type LabelKind, type LabelPick, type SteerMode } from './manage.ts';
+	import { expand } from './groups.ts';
 	import { problem } from './problem.ts';
 	import { historyTotals, inHistory, matches, moving, totals } from './sections.ts';
 	import { tick, untrack } from 'svelte';
@@ -223,7 +224,8 @@
 		const so = cols.layout.sort;
 		return so && cols.vis.includes(so.id) ? sortRows(tabOrder, (r) => sortKey(r, so.id, so.facet ?? 'seeds'), so.desc) : tabOrder;
 	});
-	const sum = $derived(totals(allQueue));
+	// Each torrent of a joined row counts on its own, whatever the row itself says.
+	const sum = $derived(totals(expand(typed).filter((r) => !inHistory(r))));
 	// Falls back to the Downloaders' own reports, which cover seeding with no downloading row.
 	const upSum = $derived(dls.reporting.length ? dls.sumOf('up_speed') : (upTotal ?? sum.up));
 	const openRow = $derived(everyRow.find((r) => r.id === openId));

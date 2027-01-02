@@ -164,6 +164,24 @@ func placeLink(src, target string) error {
 	return os.Symlink(real, target)
 }
 
+// dropUnpackLink removes the link at target that an import before #3789 left
+// into an unpack, before src is placed there: one that is dead, or leads to src
+// itself. One that still plays something else stays. Called once src is known
+// to be there: without it nothing would take the link's place.
+func dropUnpackLink(src, target string) {
+	if to, err := os.Readlink(target); err != nil || !inUnpack(to) {
+		return
+	}
+	if a, err := os.Lstat(src); err == nil {
+		if b, err := os.Lstat(target); err == nil && os.SameFile(a, b) {
+			return // one link by two paths: it is the source too
+		}
+	}
+	if _, err := os.Stat(target); errors.Is(err, fs.ErrNotExist) || sameLinkTarget(src, target) {
+		_ = os.Remove(target)
+	}
+}
+
 // linkPairsOn is set once a Downloader has a path pair that places links:
 // the Library then holds links, and they must count as its files.
 var linkPairsOn atomic.Bool
@@ -181,7 +199,8 @@ func NoteLinkPairs(drs []domain.Downloader) {
 }
 
 // markLinks marks the steps whose download sits in a path pair that places
-// links. Such a file is never moved, hardlinked or copied.
+// links. Such a file is never moved, hardlinked or copied. A file HolyArrs
+// unpacked is moved or copied as usual: its unpack goes after the import.
 func markLinks(plan []mediafiles.PlanStep, dr domain.Downloader) {
 	if !domain.HasLinkPair(dr.PathMap) {
 		return
@@ -189,7 +208,7 @@ func markLinks(plan []mediafiles.PlanStep, dr domain.Downloader) {
 	NoteLinkPairs([]domain.Downloader{dr})
 	for i := range plan {
 		st := &plan[i]
-		if st.Method == "hardlink" && domain.InLinkPair(st.SourceFile, dr.PathMap) {
+		if st.Method == "hardlink" && domain.InLinkPair(st.SourceFile, dr.PathMap) && !inUnpack(st.SourceFile) {
 			st.Symlink, st.Move = true, false
 		}
 	}
@@ -212,6 +231,7 @@ func placeSymlink(s mediafiles.PlanStep) mediafiles.PlaceResult {
 		r.Outcome, r.Error = "failed", placeWhy(err, err.Error(), s.SourceFile)
 		return r
 	}
+	dropUnpackLink(src, s.TargetPath)
 	if to, err := os.Readlink(s.TargetPath); err == nil {
 		if to == src {
 			r.Outcome, r.PlacedBy, r.Linked = "placed", "copy", true

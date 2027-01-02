@@ -231,16 +231,16 @@ func TestPinPackSlotsReadsTitleKind(t *testing.T) {
 	sr := &Searcher{Store: f.s}
 	ctx := context.Background()
 	movie := domain.Release{Name: "Dune.Part.Two.2024.1080p.WEB-GRP", MatchedSlotIDs: []int64{f.slotID}}
-	if out, _, kind := sr.packSlots(ctx, movie); kind != "movie" || out != nil {
+	if out, _, kind := sr.packSlots(ctx, movie, nil); kind != "movie" || out != nil {
 		t.Fatalf("movie: %v %q", out, kind)
 	}
 	show := domain.Release{Name: "Copper.Valley.S01.1080p.WEB-GRP", Protocol: "torrent", MatchedSlotIDs: []int64{f.slots["S01E01"], f.slots["S01E02"], f.slots["S01E03"]}}
-	out, _, kind := sr.packSlots(ctx, show)
+	out, _, kind := sr.packSlots(ctx, show, nil)
 	if kind != "show" || len(out) != 3 {
 		t.Fatalf("show: %v %q", out, kind)
 	}
 	show.Verdict = map[string]any{"turned_down_slot_ids": []any{float64(f.slots["S01E02"])}}
-	out, _, _ = sr.packSlots(ctx, show)
+	out, _, _ = sr.packSlots(ctx, show, nil)
 	if len(out) != 2 {
 		t.Fatalf("turned down kept: %v", out)
 	}

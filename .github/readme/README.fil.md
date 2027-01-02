@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> ay isang self-hosted na app para sa mga palabas, pelikula at musika mo.<br>Mag-browse na parang streaming app, humiling ng gusto mo, at ito na ang bahala sa iba.</p>
 
-<p align="center"><b>Mga 16.1 MB ang download · mga 93 MiB ng RAM kapag idle sa bagong install · amd64, arm64, armv7</b><br><sub>Ang anim na app na pinapalitan nito ay 685.0 MB kapag pinagsama.</sub></p>
+<p align="center"><b>Mga 19.8 MB ang download · mga 93 MiB ng RAM kapag idle sa bagong install · amd64, arm64, armv7</b><br><sub>Ang anim na app na pinapalitan nito ay 697.1 MB kapag pinagsama.</sub></p>
 
 <p align="center"><a href="#quick-start">Mabilis na simula</a> · <a href="#why">Bakit</a> · <a href="#what-it-does">Ano ang kaya nito</a> · <a href="#moving">Paglipat mula sa ibang app</a> · <a href="#manual">Ang manual</a> · <a href="#help">Tulong</a></p>
 
@@ -100,10 +100,10 @@ Kaya ginawa ko ito.
 
 | App | Download (amd64) | RAM kapag idle | Handa sa loob ng |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr at Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr at Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Mga 43 beses na mas maliit, 8.5 beses na mas kaunting RAM, at handa sa loob ng kalahating segundo. Laki ng download ayon sa Docker Hub (mga image ng linuxserver.io, amd64), sinukat noong 2026-11-13. Sinukat ang RAM at start-up noong 2026-12-06 sa mga bagong install, HolyArrs 1.3.28.</sub>
+<sub>Mga 35 beses na mas maliit, 8.5 beses na mas kaunting RAM, at handa sa loob ng kalahating segundo. Laki ng download ayon sa Docker Hub (mga image ng linuxserver.io, amd64), sinukat noong 2027-01-01. Sinukat ang RAM at start-up noong 2026-12-06 sa mga bagong install, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ May humiling ng pamagat. Hahanapin ng HolyArrs ang mga Indexer mo, pipiliin ang 
 | 🔌 **API ng mga naunang app** | Patuloy na gagana ang Seerr, Prowlarr, Bazarr, Unpackerr at Homepage kapag in-on mo ito. |
 | 🗝️ **Hindi kailangan ng API key** | Ang mga pamagat, artwork at chart ay galing sa metadata server ng HolyArrs. Gumagana rin ang sarili mong mga key o server. |
 | 🔒 **Naka-encrypt na key** | Ang mga naka-save na password at key ay naka-lock gamit ang master key na nasa config folder mo. |
-| 🪶 **Napakaliit** | Isang image na mga 16.1 MB na HolyArrs lang ang laman. |
+| 🪶 **Napakaliit** | Isang image na mga 19.8 MB na HolyArrs lang ang laman. |
 
 <details>
 <summary><b>Tingnan ang bawat pahina habang gumagalaw</b></summary>

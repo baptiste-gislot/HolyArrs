@@ -11,12 +11,16 @@ import {
 	langName,
 	titleChoices,
 	matchTitles,
+	ofKind,
 	titleIndex,
+	titlesFor,
 	followOption,
 	hasSearch,
 	oncePer,
 	optionTitle,
 	missing,
+	missingByItem,
+	missingCode,
 	missingName,
 	missingQuery,
 	missingWords,
@@ -106,8 +110,16 @@ describe('present and missing subtitles', () => {
 	it('names missing rows and builds the list query', () => {
 		expect(missingName({ title: 'Show', kind: 'episode', season: 1, episode: 2 })).toBe('Show S01E02');
 		expect(missingName({ title: 'Movie', kind: 'movie' })).toBe('Movie');
+		expect(missingCode({ kind: 'episode', season: 1, episode: 2 })).toBe('S01E02');
+		expect(missingCode({ kind: 'movie' })).toBe('');
 		expect(missingQuery({ language: 'es', kind: 'movie', title: 3 }, 100, 0)).toBe('language=es&kind=movie&title=3&limit=100');
 		expect(missingQuery({}, 50, 100)).toBe('limit=50&offset=100');
+	});
+	it('puts the languages and versions of one movie or episode together, in the order they came', () => {
+		const one = (item_id: number, language: string, file_id = item_id) => ({ file_id, language, item_id, title_id: 1, title: 'Show', kind: 'episode' as const, forced: false, hearing_impaired: false, state: 'wanted' as const, tries: 0 });
+		const files = missingByItem([one(7, 'en'), one(3, 'en'), one(7, 'en', 70), one(7, 'es')]);
+		expect(files.map((f) => f.map((r) => `${r.file_id} ${r.language}`))).toEqual([['7 en', '70 en', '7 es'], ['3 en']]);
+		expect(missingByItem([])).toEqual([]);
 	});
 });
 
@@ -302,6 +314,21 @@ describe('langName', () => {
 		expect(first.shown).toHaveLength(50);
 		expect(first.more).toBe(true);
 		expect(matchTitles(titleIndex(many), 'film 11')).toEqual({ shown: [{ name: 'Film 11' }, ...many.slice(110, 120)], more: false });
+	});
+	it('the title filter keeps to movies or to shows', () => {
+		const movie = { name: 'Dune', kind: 'movie' };
+		const show = { name: 'Dune Prophecy', kind: 'show' };
+		expect(ofKind([movie, show], 'movie')).toEqual([movie]);
+		expect(ofKind([movie, show], 'episode')).toEqual([show]);
+		expect(ofKind([movie, show], '')).toEqual([movie, show]);
+	});
+	it('titles fit the kind and the language picked', () => {
+		const movie = { id: 1, name: 'Dune', kind: 'movie', count: 1, languages: ['es'] };
+		const show = { id: 2, name: 'Dune Prophecy', kind: 'show', count: 3, languages: ['en', 'es'] };
+		expect(titlesFor([movie, show], '', '')).toEqual([movie, show]);
+		expect(titlesFor([movie, show], 'movie', 'es')).toEqual([movie]);
+		expect(titlesFor([movie, show], '', 'en')).toEqual([show]);
+		expect(titlesFor([movie, show], 'movie', 'en')).toEqual([]);
 	});
 	it('the title filter tells same-named titles apart by the year the options show', () => {
 		const titles = [

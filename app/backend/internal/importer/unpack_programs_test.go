@@ -154,7 +154,6 @@ func TestLooseFilesThatMayBeTheVideoAreNotShown(t *testing.T) {
 	big, half := make([]byte, mediafiles.MinVideo), make([]byte, mediafiles.MinVideo/2)
 	for name, files := range map[string]map[string][]byte{
 		"split video":       {"Rel/film.mkv.001": half, "Rel/film.mkv.002": half},
-		"divx":              {"Rel/film.divx": big},
 		"ogm":               {"Rel/film.ogm": big},
 		"flv":               {"Rel/film.flv": big},
 		"disc image":        {"Rel/film.bin": big, "Rel/film.cue": []byte("x")},
@@ -187,7 +186,7 @@ func TestLooseFilesThatMayBeTheVideoAreNotShown(t *testing.T) {
 // Some Downloaders list a file with no size: the file on disk tells it.
 func TestLooseFileListedWithNoSizeIsMeasured(t *testing.T) {
 	w := setup(t)
-	putFiles(t, w.s, w.dl, w.dlID, map[string][]byte{"Rel/film.divx": make([]byte, mediafiles.MinVideo), "Rel/x.zip": zipBytes(t, "setup.exe")})
+	putFiles(t, w.s, w.dl, w.dlID, map[string][]byte{"Rel/film.ogm": make([]byte, mediafiles.MinVideo), "Rel/x.zip": zipBytes(t, "setup.exe")})
 	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE downloads SET files_seen = json_set(files_seen, '$[0].size', 0) WHERE id = ?", w.dlID)
 		return err

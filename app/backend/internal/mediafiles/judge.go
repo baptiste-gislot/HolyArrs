@@ -153,6 +153,8 @@ type Reason struct {
 	Effect string `json:"effect"` // pass, fail, add, subtract, warn, hold, rank
 	Points int    `json:"points,omitempty"`
 	Detail string `json:"detail"`
+	// SlotIDs are the episodes the line names, where a pick goes by them.
+	SlotIDs []int64 `json:"slot_ids,omitempty"`
 }
 
 // Code is the reason's stable code, "step.rule".

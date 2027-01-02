@@ -89,7 +89,7 @@ func (h *AskHandlers) askError(w http.ResponseWriter, err error) {
 		webserver.WriteJSON(w, http.StatusTooManyRequests, map[string]any{"error": err.Error(), "retry_at": le.RetryAt, "per_week": le.PerWeek, "kind": le.Kind})
 	case errors.Is(err, ErrNotAddedSlow):
 		webserver.Fail(w, http.StatusServiceUnavailable, err.Error())
-	case errors.Is(err, ErrNotOpen), errors.Is(err, ErrAskedAgain), errors.Is(err, ErrQualityTaken):
+	case errors.Is(err, ErrNotOpen), errors.Is(err, ErrAdding), errors.Is(err, ErrAskedAgain), errors.Is(err, ErrQualityTaken):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrQualityNotOffered), errors.Is(err, ErrQualityName), errors.Is(err, ErrQualityAllHidden), errors.Is(err, ErrQualityOwnLine), errors.Is(err, ErrQualityOwnPlace), errors.Is(err, ErrQualityTooMany), errors.Is(err, ErrQualityNoneForPerson):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())

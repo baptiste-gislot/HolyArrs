@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> hu app waħda fuq is-server tiegħek għas-sensiliet, il-films u l-mużika tiegħek.<br>Qalleb fiha bħal f'app ta' streaming, itlob li trid, u l-bqija jieħu ħsiebu HolyArrs.</p>
 
-<p align="center"><b>Madwar 16.1 MB x'tniżżel · madwar 93 MiB ta' RAM bla attività f'installazzjoni ġdida · amd64, arm64, armv7</b><br><sub>Is-sitt apps li jieħu posthom huma download ta' 685.0 MB flimkien.</sub></p>
+<p align="center"><b>Madwar 19.8 MB x'tniżżel · madwar 93 MiB ta' RAM bla attività f'installazzjoni ġdida · amd64, arm64, armv7</b><br><sub>Is-sitt apps li jieħu posthom huma download ta' 697.1 MB flimkien.</sub></p>
 
 <p align="center"><a href="#quick-start">Ibda malajr</a> · <a href="#why">Għaliex</a> · <a href="#what-it-does">X'jagħmel</a> · <a href="#moving">Aqleb minn apps oħra</a> · <a href="#manual">Il-manwal</a> · <a href="#help">Għajnuna</a></p>
 
@@ -101,10 +101,10 @@ Għalhekk bnejtha.
 
 | App | Download (amd64) | RAM bla attività | Lesta fi |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr u Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr u Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Madwar 43 darba iżgħar, 8.5 darbiet inqas RAM, u lest f'nofs sekonda. Id-daqs tad-download hu dak li jidher fuq Docker Hub (immaġnijiet ta' linuxserver.io, amd64), imkejjel nhar 2026-11-13. Ir-RAM u l-ħin biex jibda tkejlu nhar 2026-12-06 f'installazzjonijiet ġodda, HolyArrs 1.3.28.</sub>
+<sub>Madwar 35 darba iżgħar, 8.5 darbiet inqas RAM, u lest f'nofs sekonda. Id-daqs tad-download hu dak li jidher fuq Docker Hub (immaġnijiet ta' linuxserver.io, amd64), imkejjel nhar 2027-01-01. Ir-RAM u l-ħin biex jibda tkejlu nhar 2026-12-06 f'installazzjonijiet ġodda, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Xi ħadd jitlob titlu. HolyArrs ifittex fl-indexers tiegħek, jagħżel l-aħjar
 | 🔌 **API għall-apps il-qodma** | Seerr, Prowlarr, Bazarr, Unpackerr u Homepage jibqgħu jaħdmu ladarba tixgħelha. |
 | 🗝️ **Bla ħtieġa ta' ċwievet API** | It-titli, l-istampi u l-klassifiki jiġu mis-server tal-metadata ta' HolyArrs. Jaħdmu wkoll iċ-ċwievet jew is-server tiegħek stess. |
 | 🔒 **Ċwievet ikkriptati** | Il-passwords u ċ-ċwievet issejvjati huma msakkra b'ċavetta ewlenija li tinsab fil-fowlder tal-konfigurazzjoni tiegħek. |
-| 🪶 **Ċkejken** | Immaġni ta' madwar 16.1 MB li fiha HolyArrs u xejn aktar. |
+| 🪶 **Ċkejken** | Immaġni ta' madwar 19.8 MB li fiha HolyArrs u xejn aktar. |
 
 <details>
 <summary><b>Ara kull paġna taħdem</b></summary>

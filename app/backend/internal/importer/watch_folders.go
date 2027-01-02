@@ -8,11 +8,16 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 const watchFoldersKey = "watch_folders"
@@ -78,7 +83,7 @@ var watchSeen = struct {
 
 // WatchPass imports the files in the watched folders that match a wanted
 // Slot with no file yet, moving them into the Library. Anything unsure
-// (no match, a weak match, a sample, a file without sound, a Slot that already has a file) stays
+// (no match, a weak match, a sample, a trailer or other bonus video, a file without sound, a Slot that already has a file) stays
 // where it is for Import files by hand.
 func (im *Importer) WatchPass(ctx context.Context) error {
 	folders, err := ReadWatchFolders(ctx, im.Store.Read())
@@ -127,17 +132,37 @@ func (im *Importer) WatchPass(ctx context.Context) error {
 			}
 			g := f.Guess
 			if !watchTakes(f) {
+				held := mark
+				if f.Note == BonusNote && f.minutes == 0 && !g.HasFile {
+					// Looked at again only while a running time can still arrive:
+					// a file looked at again counts against what one scan lists.
+					held += "|" + f.Note
+				}
 				watchSeen.Lock()
-				watchSeen.m[f.Path] = mark
+				if watchSeen.m[f.Path] != held {
+					watchSeen.m[f.Path] = held
+					if f.Note == BonusNote {
+						log.Printf("watched folder: left %s: %s", f.Path, f.Note)
+					}
+				}
 				watchSeen.Unlock()
 				continue
 			}
-			if fakes.silent(InspectFacts(f.Path, "")) {
+			facts, why := InspectFacts(f.Path, ""), ""
+			if f.Kind == "video" {
+				if sampleByLength(facts, fakes.lengthMinutes(f.minutes)) {
+					why = "a sample, not the full video (it plays " + lengthWords(factInt(facts, "runtime_seconds")) + ")"
+				}
+			}
+			if fakes.silent(facts) {
+				why = noAudioWhy
+			}
+			if why != "" {
 				// Looked at again every pass: turning the checks off lets it in.
 				watchSeen.Lock()
-				if held := mark + "|" + noAudioWhy; watchSeen.m[f.Path] != held {
+				if held := mark + "|" + why; watchSeen.m[f.Path] != held {
 					watchSeen.m[f.Path] = held
-					log.Printf("watched folder: left %s: %s", f.Path, noAudioWhy)
+					log.Printf("watched folder: left %s: %s", f.Path, why)
 				}
 				watchSeen.Unlock()
 				continue
@@ -169,6 +194,111 @@ func (im *Importer) WatchPass(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// BonusNote marks a file a person has to choose: watched folders and folder
+// scans leave it.
+const BonusNote = "named as a bonus video, such as a trailer"
+
+// noteBonus sets the Note of a video named as a bonus one, see bonusName. A
+// video that plays about as long as what it was matched to is not one,
+// whatever its name says: "-EXTRA" is also a release group, and a talk show's
+// "Interview" is the episode. minutes is 0 when not known: then the file waits
+// for a person, as a watched folder imports by itself.
+func noteBonus(f *ByHandFile, names []string, minutes int) {
+	if f.Note == "" && bonusName(f.Path, slices.Clone(names)) && !playsInFull(f.Path, minutes) {
+		f.Note = BonusNote
+	}
+}
+
+// BonusByName says an episode's files are judged by such words. Specials are
+// where such videos belong. An episode with no name may be called by such a
+// word, so it is judged only when its own running time can say otherwise.
+func BonusByName(season int, unnamed bool, minutes int) bool {
+	return season != 0 && (!unnamed || minutes > 0)
+}
+
+// BonusVideo is the rule of noteBonus for a folder scan. The file is in the
+// Library already, so it is left out only when it can be a clip, see mayBeClip.
+// The names are looked at only for a file with such a word.
+func BonusVideo(path string, names []string, minutes int) bool {
+	return BonusWord(path) && bonusName(withoutExtraGroup(path), slices.Clone(names)) && mayBeClip(path, minutes)
+}
+
+// BonusWord says a file's name has a word of a bonus video at all.
+func BonusWord(path string) bool { return bonusName(withoutExtraGroup(path), nil) }
+
+// clipBelow is the length under which a video with such a word is a clip when
+// no running time is known. Trailers play two or three minutes; the episodes
+// of a five-minute show often play a little under five.
+const clipBelow = 4 * time.Minute
+
+// mayBeClip judges a file by its own length: against two thirds of the running
+// time, or clipBelow when none is known. Its size decides only when the length
+// cannot be read.
+func mayBeClip(path string, minutes int) bool {
+	if info, err := mediafiles.Inspect(path); err == nil && info.Duration > 0 {
+		if minutes > 0 {
+			return info.Duration < time.Duration(minutes)*time.Minute*2/3
+		}
+		return info.Duration < clipBelow
+	}
+	fi, err := os.Stat(path)
+	return err != nil || fi.Size() < mediafiles.SampleBelow
+}
+
+var reExtraGroup = regexp.MustCompile(`(?i)-extra(\s*\[[^\]]*\])*$`)
+
+// withoutExtraGroup is the file's name, without "-Extra" after a release's
+// details: there it is the group Extra.
+func withoutExtraGroup(path string) string {
+	ext := filepath.Ext(path)
+	base := strings.TrimSuffix(filepath.Base(path), ext)
+	if at := reExtraGroup.FindStringIndex(base); at != nil && HasReleaseDetails(base[:at[0]]) {
+		base = base[:at[0]]
+	}
+	return base + ext
+}
+
+// HasReleaseDetails says a name gives a source and a resolution or codec, as
+// releases do and extras next to a movie do not.
+func HasReleaseDetails(name string) bool {
+	p := releasename.Parse(name, releasename.Hints{})
+	return p.Source.Value != "" && (p.Resolution.Value != 0 || p.Codec.Value != "")
+}
+
+// playsInFull reports a video at least two thirds as long as the listed
+// running time, which often counts the adverts.
+func playsInFull(path string, minutes int) bool {
+	if minutes <= 0 {
+		return false
+	}
+	info, err := mediafiles.Inspect(path)
+	return err == nil && info.Duration >= time.Duration(minutes)*time.Minute*2/3
+}
+
+// bonusName is extraName for a file matched to a title: a word inside one of
+// the title's own or its episodes' names ("Trailer Park Boys", "The
+// Interview") is no mark. A trailer of it says the word once more.
+func bonusName(path string, names []string) bool {
+	words := func(s string) string {
+		return " " + releasename.WholeName(strings.NewReplacer("'", "", "’", "").Replace(s)) + " "
+	}
+	// The longest first, so a short name does not break up a longer one.
+	slices.SortStableFunc(names, func(a, b string) int { return len(b) - len(a) })
+	rest := words(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
+	for _, n := range names {
+		if w := words(n); strings.TrimSpace(w) != "" {
+			rest = strings.Replace(rest, w, " ", 1)
+		}
+	}
+	// Spellings a download's own files seldom need, a watched folder's often do.
+	for _, w := range []string{" behind the scenes ", " trailers ", " teaser "} {
+		if strings.Contains(rest, w) {
+			return true
+		}
+	}
+	return extraName(rest)
 }
 
 // watchTakes reports whether a scanned file is sure enough to import

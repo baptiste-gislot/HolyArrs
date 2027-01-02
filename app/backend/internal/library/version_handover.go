@@ -58,10 +58,9 @@ func unmatched(h mediafiles.VersionHold) bool {
 // reason of any video without episode numbers, and a show's Specials folder
 // holds episodes.
 func extraNote(folder string, n mediafiles.VersionNote) bool {
-	if n.Reason == "extra" {
-		return true
-	}
-	if n.Reason != "" && n.Reason != "no_episode_numbers" {
+	// A scan also says "extra" of a video whose name only has such a word: it
+	// counts as one here when the name says so by itself.
+	if n.Reason != "" && n.Reason != "no_episode_numbers" && n.Reason != "extra" {
 		return false
 	}
 	rel := strings.TrimPrefix(n.Path, folder+"/")

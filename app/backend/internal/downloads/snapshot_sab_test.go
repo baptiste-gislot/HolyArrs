@@ -174,7 +174,7 @@ func TestSabCursors_NeedsFull(t *testing.T) {
 	if c.NeedsFull(1) {
 		t.Fatal("after a full read the short budget applies")
 	}
-	if readBudget(domain.Downloader{ID: 1, Adapter: "sabnzbd"}, &c) != callTimeout || readBudget(domain.Downloader{ID: 2, Adapter: "sabnzbd"}, &c) != sabFullTimeout {
+	if readBudget(domain.Downloader{ID: 1, Adapter: "sabnzbd"}, &c) != callTimeout || readBudget(domain.Downloader{ID: 2, Adapter: "sabnzbd"}, &c) != fullTimeout {
 		t.Fatal("budget")
 	}
 }

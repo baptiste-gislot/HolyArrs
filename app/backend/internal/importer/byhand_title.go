@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -19,8 +20,6 @@ import (
 // ErrByHandTitle is returned when a scan is asked for a title, season or
 // episode the Library does not have.
 var ErrByHandTitle = errors.New("give a movie or show in the Library, for a show a season it has, or a season and an episode it has, and only a Version it has")
-
-const noteExtra = "an extra, not the full video"
 
 // extraFolders are folder names that hold a title's bonus videos.
 var extraFolders = map[string]bool{"extra": true, "extras": true, "bonus": true, "special features": true, "featurette": true, "featurettes": true,
@@ -122,7 +121,7 @@ func (g *titleGuesser) guess(f *ByHandFile) {
 	f.Guess.TitleID, f.Guess.TitleName, f.Guess.TitleKind, f.Guess.Year = g.bt.t.ID, g.bt.t.Name, g.bt.t.Kind, g.ref.Year
 	f.Guess.VersionID = g.bt.version
 	if g.bt.t.Kind == "movie" {
-		g.noteExtra(f, true)
+		g.noteBonus(f, nil) // before noteSplit, which opens the file
 		noteSplit(f, g.bt)
 		f.Guess.Confidence = g.movieConfidence(f, read)
 		g.fill(f, g.bt.movie.ID)
@@ -130,18 +129,19 @@ func (g *titleGuesser) guess(f *ByHandFile) {
 	}
 	if g.differ {
 		// The numbers in a name may mean another episode here, as in guessByHand.
-		g.noteExtra(f, true)
+		g.noteBonus(f, nil)
 		return
 	}
 	p := mediafiles.ParseForShow(filepath.Base(f.Path), releasename.Hints{Size: f.Size, Show: true}, g.ref, nil, g.order, g.bt.refs, mediafiles.NumberingUnsure)
 	found, _, why := mediafiles.MatchRun(p, g.order, g.bt.refs)
-	g.noteExtra(f, len(found) == 0)
 	if len(found) == 0 {
+		g.noteBonus(f, nil)
 		f.Guess.Detail = why
 		none := p.Show == nil || len(p.Show.Episodes)+len(p.Show.Absolute)+len(p.Show.Seasons) == 0 && p.Show.AirDate == ""
 		g.unread[f.Path] = none && !g.numbered(f) && !g.otherSeason(f, g.of.Season)
 		return
 	}
+	g.noteBonus(f, &found[0])
 	if i := slices.IndexFunc(found, g.holds); i >= 0 && !g.otherSeason(f, &found[i].Season) {
 		f.Guess.Confidence = confidence(p.Show.Conf)
 		g.episode(f, found[i])
@@ -255,25 +255,31 @@ func (g *titleGuesser) episode(f *ByHandFile, e mediafiles.EpisodeRef) {
 
 func (g *titleGuesser) fill(f *ByHandFile, item int64) {
 	if s, ok := g.bt.slots[item]; ok && item != 0 {
-		f.Guess.SlotID, f.Guess.HasFile = s.ID, s.FileID != nil
+		f.Guess.SlotID, f.Guess.HasFile, f.minutes = s.ID, s.FileID != nil, g.bt.minutes[item]
 	}
 }
 
-// noteExtra marks a bonus video, by the folders under the scanned one and,
-// with byName, by the file's own name. A word of the title's name ("The
-// Interview") marks nothing.
-func (g *titleGuesser) noteExtra(f *ByHandFile, byName bool) {
-	if f.Note != "" {
+// noteBonus marks a bonus video: one in a folder of them under the scanned one,
+// or one named so, by the rule of every other scan. e is the episode the name
+// gave, nil when it gave none. Specials are where such videos belong.
+func (g *titleGuesser) noteBonus(f *ByHandFile, e *mediafiles.EpisodeRef) {
+	item, byName := g.bt.movie.ID, true
+	season := g.of.Season
+	if e != nil {
+		item, season, byName = e.ItemID, &e.Season, BonusByName(e.Season, g.bt.unnamed[e.ItemID], g.bt.minutes[e.ItemID])
+	}
+	if season != nil && *season == 0 {
 		return
 	}
-	parts := strings.Split(f.Name, "/")
-	extra := byName && extraName(f.Path) && !extraName(g.bt.t.Name)
-	for _, dir := range parts[:len(parts)-1] {
+	dirs := strings.Split(f.Name, "/")
+	for _, dir := range dirs[:len(dirs)-1] {
 		dir = strings.ToLower(strings.NewReplacer(".", " ", "_", " ").Replace(dir))
-		extra = extra || extraFolders[dir] && dir != strings.ToLower(g.bt.t.Name)
+		if f.Note == "" && extraFolders[dir] && dir != strings.ToLower(g.bt.t.Name) {
+			f.Note = BonusNote
+		}
 	}
-	if extra {
-		f.Note = noteExtra
+	if byName {
+		noteBonus(f, g.bt.names, cmp.Or(g.bt.minutes[item], g.bt.t.RuntimeMinutes))
 	}
 }
 

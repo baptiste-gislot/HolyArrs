@@ -2,7 +2,9 @@ package downloads
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -33,6 +35,72 @@ type nzbgetStatus struct {
 // nzbgetHeld reports a job a paused download queue holds: one waiting or
 // downloading. Repair and unpack go on while downloads are paused.
 func nzbgetHeld(j Job) bool { return j.Detail == "QUEUED" || j.Detail == "DOWNLOADING" }
+
+// readErrTracker remembers the first non-EOF read error from an HTTP body so
+// streaming JSON decoding can distinguish a broken connection from bad JSON.
+type readErrTracker struct {
+	r   io.Reader
+	err error
+}
+
+func (t *readErrTracker) Read(p []byte) (int, error) {
+	n, err := t.r.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) && t.err == nil {
+		t.err = err
+	}
+	return n, err
+}
+
+// nzbgetDecodeRPC reads a reply into answer. A list result goes into rows one
+// row at a time, so the whole text is never held; answer.Result then only says
+// that there was one.
+func nzbgetDecodeRPC(r io.Reader, rows *[]nzbgetRow, answer *nzbgetAnswer) error {
+	dec := json.NewDecoder(r)
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return errors.New("not a JSON object")
+	}
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		switch {
+		case key == "error":
+			err = dec.Decode(&answer.Error)
+		case key == "result" && rows != nil:
+			err = nzbgetDecodeRows(dec, rows, answer)
+		case key == "result":
+			err = dec.Decode(&answer.Result)
+		default:
+			err = dec.Decode(new(json.RawMessage))
+		}
+		if err != nil {
+			return err
+		}
+	}
+	_, err := dec.Token() // the closing brace; an error when the reply stops short
+	return err
+}
+
+func nzbgetDecodeRows(dec *json.Decoder, rows *[]nzbgetRow, answer *nzbgetAnswer) error {
+	t, err := dec.Token()
+	if err != nil || t == nil {
+		return err
+	}
+	if t != json.Delim('[') {
+		return &json.UnmarshalTypeError{Field: "result"}
+	}
+	for dec.More() {
+		var row nzbgetRow
+		if err := dec.Decode(&row); err != nil {
+			return err
+		}
+		*rows = append(*rows, row)
+	}
+	answer.Result = json.RawMessage("[]")
+	_, err = dec.Token()
+	return err
+}
 
 // Queue returns the current queue snapshot.
 func (n *NZBGet) Queue(ctx context.Context) (QueuePage, error) {

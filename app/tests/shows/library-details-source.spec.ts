@@ -26,7 +26,7 @@ test('Details from: picking TVMaze saves details_source and shows it', async ({ 
 		await r.fulfill({ json: { title: { ...real, show: { ...real.show, details_source: 'tvmaze' } }, changes: {} } });
 	});
 
-	await page.goto(`/library/${show.id}?tab=library`);
+	await page.goto(`/library/${show.id}?tab=settings`);
 	const row = page.getByTestId('details-source-row');
 	await row.getByRole('button', { name: 'Details from' }).click();
 	await page.getByRole('menuitemradio', { name: 'TVMaze' }).or(page.getByRole('menuitem', { name: 'TVMaze' })).click();
@@ -47,7 +47,7 @@ test('Details from: a slow save does not land on the title opened meanwhile', as
 		await r.fulfill({ json: { title: { ...real, show: { ...real.show, details_source: 'tvmaze' } }, changes: {} } });
 	});
 
-	await page.goto(`/library/${show.id}?tab=library`);
+	await page.goto(`/library/${show.id}?tab=settings`);
 	await page.getByTestId('details-source-row').getByRole('button', { name: 'Details from' }).click();
 	const answered = page.waitForResponse((r) => r.url().endsWith(`/api/v1/titles/${show.id}`) && r.request().method() === 'PUT');
 	await page.getByRole('menuitemradio', { name: 'TVMaze' }).or(page.getByRole('menuitem', { name: 'TVMaze' })).click();

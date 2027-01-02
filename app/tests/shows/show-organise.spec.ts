@@ -142,7 +142,7 @@ test("an episode's History lists only that episode", async () => {
 	await expect(page).toHaveURL(/\/downloads\/history\?title=\d+/);
 	// History rows name the title, the episodes and a kind word; the kind is on data-kind.
 	await expect(page.locator('[data-testid="history-row"][data-kind="adopted"]').filter({ hasText: 'Quarry Bells' })).toBeVisible();
-	await expect(page.locator('[data-testid="history-row"][data-kind="episodes_removed"]').filter({ hasText: /3 episodes/ })).toBeVisible();
+	await expect(page.locator('[data-testid="history-row"][data-kind="episodes_removed"]').filter({ hasText: 'S01 E01–03' })).toBeVisible();
 });
 
 test("the Calendar shows this week's episode, and the movies and shows filter", async () => {
@@ -174,11 +174,11 @@ test('Settings > Alerts: one Alert per pack, or one per episode', async () => {
 	const card = page.getByTestId('pack-alerts');
 	await expect(card.getByRole('radio', { name: /One Alert for the pack/ })).toBeChecked();
 	await card.getByRole('radio', { name: /One Alert per episode/ }).check();
-	await expect(page.getByText('One Alert per episode')).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'One Alert per episode' })).toBeVisible();
 	await page.reload();
 	await expect(card.getByRole('radio', { name: /One Alert per episode/ })).toBeChecked();
 	await card.getByRole('radio', { name: /One Alert for the pack/ }).check();
-	await expect(page.getByText('One Alert per pack')).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'One Alert per pack' })).toBeVisible();
 	await axe(page, 'alerts with packs');
 });
 

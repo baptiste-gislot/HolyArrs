@@ -124,7 +124,10 @@ func (ns namedSeason) inOrder() bool {
 // ranges after the name are episodes of the season, and none means the whole
 // season. Shows name seasons this way ("Show Rising 1-6") instead of "S02",
 // and a stray "S01E01" after the name is the name's season. A name that
-// already matches a show as it stands is left alone.
+// already matches a show as it stands is left alone. A name with no season and
+// no episode may be the whole of a show (see wholeShow), and a run of episodes
+// may stand behind words the plain reader takes for the title (see
+// wordedRange).
 func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasename.Result {
 	if h.Show && !h.Music {
 		if spaced := spaceGluedNumber(name, lib); spaced != name {
@@ -139,8 +142,11 @@ func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasena
 		return p
 	}
 	p := releasename.Parse(name, h)
-	if !h.Show || h.Music || !slices.ContainsFunc(lib, func(t TitleRef) bool { return t.hasSeasonNames() }) {
+	if !h.Show || h.Music {
 		return p
+	}
+	if !slices.ContainsFunc(lib, func(t TitleRef) bool { return t.hasSeasonNames() }) {
+		return wholeShow(wordedRange(p, h, lib), lib)
 	}
 	m := MatchTitle(p, lib)
 	act := actNamed.MatchString(name) // "Show - Act 2" may be a season called so
@@ -159,7 +165,7 @@ func ParseForLibrary(name string, h releasename.Hints, lib []TitleRef) releasena
 		}
 		return n.read
 	}
-	return p
+	return wholeShow(wordedRange(p, h, lib), lib)
 }
 
 // noNumbers is a reading that gives no episodes, for a name whose numbers are

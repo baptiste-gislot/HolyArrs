@@ -60,7 +60,7 @@ func (m *Manager) retryRemoval(ctx context.Context, p pendingRemoval, byPerson b
 		return ""
 	}
 	notAnswering := dr.Name + " is not answering right now; HolyArrs tries again on the next sync"
-	e, left, err := m.engineToRemove(ctx, dr, &d)
+	e, left, err := m.engineToRemove(ctx, dr, &d, false)
 	if err != nil {
 		m.removalLater(ctx, p.id, "")
 		return notAnswering

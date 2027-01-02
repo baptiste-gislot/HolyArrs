@@ -616,3 +616,37 @@ func TestTransmissionSetSeedGoal(t *testing.T) {
 		})
 	}
 }
+
+func TestTransmissionReadsRatioAndSeedingTime(t *testing.T) {
+	for _, modern := range []bool{false, true} {
+		c, f := newTransmissionHarness(t, modern)
+		id, err := c.engine.Add(context.Background(), c.release)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ratio, seconds := "uploadRatio", "secondsSeeding"
+		if modern {
+			ratio, seconds = "upload_ratio", "seconds_seeding"
+		}
+		for _, tc := range []struct {
+			ratio     float64
+			seconds   int
+			wantRatio float64
+			wantTime  int64
+		}{{1.5, 90, 1.5, 90}, {-1, 0, 0, 0}, {-2, -1, 0, 0}} {
+			f.mu.Lock()
+			f.items[id][ratio], f.items[id][seconds] = tc.ratio, tc.seconds
+			f.mu.Unlock()
+			j, err := c.engine.Get(context.Background(), id)
+			if err != nil || j.Ratio != tc.wantRatio || j.SeedingTime != tc.wantTime {
+				t.Fatalf("modern=%v %+v: ratio %v time %v, %v", modern, tc, j.Ratio, j.SeedingTime, err)
+			}
+			f.mu.Lock()
+			asked := slices.Contains(f.requestedFields, ratio) && slices.Contains(f.requestedFields, seconds)
+			f.mu.Unlock()
+			if !asked {
+				t.Fatalf("modern=%v torrent_get fields = %v", modern, f.requestedFields)
+			}
+		}
+	}
+}

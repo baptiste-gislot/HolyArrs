@@ -28,9 +28,9 @@ import {
 	toggleKind,
 	traitLabel,
 	traitsFor,
-	usedWords,
-	videoLadder
+	usedWords
 } from './pick-rules.ts';
+import { videoLadder } from '#lib/mediafiles/index.ts';
 import type { OwnTrait, PickRulesBody } from './types.ts';
 import { describe, expect, it } from 'vitest';
 

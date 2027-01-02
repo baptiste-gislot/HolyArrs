@@ -1,5 +1,6 @@
 // Words and checks for the Pick rules editor, kept apart from the pages so they can be tested. The checks mirror the server's so a mistake shows at once; the server still has the last word.
 import { t as say } from '#lib/core/i18n/i18n.svelte.ts';
+import { videoLadder } from '#lib/mediafiles/index.ts';
 import type { PickRulesStep } from '../core/types.ts';
 import type { OwnTrait, PickRulesBody, PickRulesSize, PickRulesUse } from './types.ts';
 
@@ -9,14 +10,6 @@ export interface SizeFields {
 	min: number | '';
 	max: number | '';
 }
-
-/** The movie and show quality ladder, low to high. */
-export const videoLadder = [
-	'cam', 'telesync', 'sd_tv', 'sd_dvd',
-	'720p_tv', '720p_web', '720p_bluray',
-	'1080p_tv', '1080p_web', '1080p_bluray', '1080p_remux',
-	'2160p_web', '2160p_bluray', '2160p_remux'
-];
 
 /** The music quality ladder, low to high. */
 export const musicLadder = ['lossy_low', 'lossy_mid', 'lossy_high', 'lossless', 'lossless_hires'];

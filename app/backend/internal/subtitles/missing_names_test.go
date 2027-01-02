@@ -200,4 +200,21 @@ func TestMissingSubtitlesTitleListApart(t *testing.T) {
 	if len(movieOnly) != 2 {
 		t.Fatalf("titles_only with kind=movie: %d titles, want both", len(movieOnly))
 	}
+	// Each title names the languages it misses, once each, for the filter.
+	subPinExec(t, f.st, `INSERT INTO subtitles (created_at, created_by, updated_at, updated_by, file_id, language, place, origin, state)
+		VALUES (?, ?, ?, ?, ?, 'fr', 'wish', 'fetched', 'wanted')`, ts, sysActor, ts, sysActor, f.movieFile)
+	var named []MissingTitle
+	if err := json.Unmarshal(get("/api/v1/subtitles/missing?titles_only=1")["titles"], &named); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range named {
+		want := []string{"es"}
+		if x.ID == f.movie {
+			want = []string{"es", "fr"}
+		}
+		slices.Sort(x.Languages)
+		if !slices.Equal(x.Languages, want) {
+			t.Fatalf("title %d languages %v, want %v", x.ID, x.Languages, want)
+		}
+	}
 }

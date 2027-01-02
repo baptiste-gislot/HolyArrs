@@ -103,7 +103,7 @@ func (s *Searcher) HandleAlbum(ctx context.Context, r *jobs.Run) error {
 		return nil
 	}
 	if !show {
-		if err := s.lookPastPart(ctx, part.ID, ver.ID, by); err != nil {
+		if err := s.lookPastPart(ctx, part.ID, ver.ID, nil, by); err != nil {
 			return err
 		}
 	}
@@ -194,11 +194,14 @@ func (s *Searcher) HandleAlbum(ctx context.Context, r *jobs.Run) error {
 	all := dedupe(fs)
 	rules := s.musicRules(ctx)
 	judged := func(l []found) []mediafiles.Verdict {
-		_, v := s.judgeAlbum(ctx, set, l, hand, skipGate, rules)
+		_, v, _ := s.judgeAlbum(ctx, set, l, hand, skipGate, rules) // only for the seeder check; the list is read again below
 		return v
 	}
 	s.realSeeders(ctx, all, judged)
-	rels, vs := s.judgeAlbum(ctx, set, all, hand, skipGate, rules)
+	rels, vs, err := s.judgeAlbum(ctx, set, all, hand, skipGate, rules)
+	if err != nil {
+		return err
+	}
 	now := time.Now().UTC()
 	var picks []showPick
 	if !show {
@@ -214,7 +217,9 @@ func (s *Searcher) HandleAlbum(ctx context.Context, r *jobs.Run) error {
 		if len(more) > 0 {
 			s.realSeeders(ctx, more, judged)
 			all = dedupe(append(all, more...))
-			rels, vs = s.judgeAlbum(ctx, set, all, hand, skipGate, rules)
+			if rels, vs, err = s.judgeAlbum(ctx, set, all, hand, skipGate, rules); err != nil {
+				return err
+			}
 			picks = s.pickShow(ctx, all, vs, now)
 		}
 	}
@@ -414,16 +419,13 @@ func (set albumSet) ref() mediafiles.TitleRef {
 	return mediafiles.TitleRef{ID: set.ti.ID, Name: set.ti.SearchName(), Aliases: set.ti.SearchAliases(), Kind: "artist"}
 }
 
-// judgeAlbum judges and ranks every candidate as an album. A Release date with only a month or year does not gate, since the day is unknown.
-func (s *Searcher) judgeAlbum(ctx context.Context, set albumSet, all []found, hand, skipGate bool, rules musicRules) ([]mediafiles.ReleaseFacts, []mediafiles.Verdict) {
-	bad := s.dangerousSeen(ctx)
-	slotIDs := make([]int64, 0, len(set.tracks))
-	for i := range set.tracks {
-		if set.tracks[i].sl != nil {
-			slotIDs = append(slotIDs, set.tracks[i].sl.ID)
-		}
+// judgeAlbum judges and ranks every candidate as an album; after an error nothing may be picked. A Release date with only a month or year does not gate, since the day is unknown.
+func (s *Searcher) judgeAlbum(ctx context.Context, set albumSet, all []found, hand, skipGate bool, rules musicRules) ([]mediafiles.ReleaseFacts, []mediafiles.Verdict, error) {
+	bad, err := s.dangerousSeen(ctx)
+	if err != nil {
+		return nil, nil, err
 	}
-	turnedFor := s.turnedDownFor(ctx, slotIDs)
+	turned := s.turnedDownFor(ctx, set.slotIDs())
 	tref := set.ref()
 	checks := Checks(ctx, s.Store.Read())
 	var outSince *time.Time
@@ -443,7 +445,7 @@ func (s *Searcher) judgeAlbum(ctx context.Context, set albumSet, all []found, ha
 				// A rip that is one long file for a whole album is a single image, whatever its name says; the never rule then turns it down.
 				rels[i].Parse.Flags = append(slices.Clone(rels[i].Parse.Flags), "single_image")
 			}
-			set.lines(&ss, rels[i], f.item.Files, rules, turnedFor)
+			set.lines(&ss, rels[i], f.item.Files, rules, turned.of)
 		}
 		vs[i] = mediafiles.Judge(rels[i], ss, set.pr.Body)
 	}
@@ -452,7 +454,7 @@ func (s *Searcher) judgeAlbum(ctx context.Context, set albumSet, all []found, ha
 	s.refuseFake(ctx, set.ti, all, vs)
 	s.holdStalled(ctx, rels, vs, hand, time.Now())
 	mediafiles.Rank(rels, vs, set.pr.Body)
-	return rels, vs
+	return rels, vs, turned.err
 }
 
 // oneFileHoldsAlbum reports whether a Release holds exactly one audio file for an album of several tracks. A Newznab count only ever runs high (it counts the nfo and par2 files too), so a count of one is trusted on usenet; a bigger one is not.
@@ -741,7 +743,10 @@ func (s *Searcher) feedArtist(ctx context.Context, by domain.Actor, jobID *int64
 			}
 			cands[i].taken = took(cands[i].relID, k.ver)
 		}
-		rels, vs := s.judgeAlbum(ctx, set, cands, false, false, rules)
+		rels, vs, err := s.judgeAlbum(ctx, set, cands, false, false, rules)
+		if err != nil {
+			return chosen, held, stored, err
+		}
 		picks := s.pickShow(ctx, cands, vs, time.Now().UTC())
 		first := int64(0)
 		for id := range set.target {

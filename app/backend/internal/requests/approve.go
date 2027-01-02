@@ -225,10 +225,13 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	if err != nil {
 		return a, false, err
 	}
+	// Open pages learn of the yes now, not when the title is in: the ask
+	// leaves Waiting before someone else answers it.
+	s.changed(context.WithoutCancel(ctx), a.ID)
 	// The add runs apart from the approver's request, with its own limit: a
 	// closed tab or a page change ends that request, and must not stop an
 	// approval halfway.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), approveAddLimit)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), addTimeout)
 	defer cancel()
 	// The audio languages only go on a title this approval adds: changing a
 	// title already in the Library is a Library edit, not an approval.
@@ -248,7 +251,7 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	// so the title is added as it would be had both been asked for (main
 	// copy, 4K beside it). addAlso finds it there afterwards.
 	if a.FourK {
-		early, cancel := context.WithTimeout(context.WithoutCancel(ctx), approveAddLimit)
+		early, cancel := context.WithTimeout(context.WithoutCancel(ctx), addTimeout)
 		for i, c := range opt.AlsoCopies {
 			if l, ok := lineByID(lines, c.Quality); ok && c.Quality != QualityFourK {
 				if err := s.addOneCopy(early, a, set, l, c, by); err != nil {
@@ -344,6 +347,10 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 // Library folder on a busy disk minutes to list.
 const approveAddLimit = 5 * time.Minute
 
+// addTimeout is when the add gives up: a little before approveAddLimit, when
+// a decline is let through. A hung disk can hold it longer (see notAdded).
+const addTimeout = approveAddLimit - 15*time.Second
+
 // ErrNotAddedSlow answers an approval whose title could not be added because
 // the metadata server did not answer in time.
 var ErrNotAddedSlow = errors.New("The metadata server did not answer in time. It is back in Waiting; approve it again.")
@@ -351,12 +358,25 @@ var ErrNotAddedSlow = errors.New("The metadata server did not answer in time. It
 // notAdded puts an ask whose title could not be added back as it was, so it
 // can be decided again, and says so: a log line, a History line with the
 // reason and a live change, so the Requests page shows it waiting at once.
-// It answers the error for the approver.
+// It answers the error for the approver. An ask declined or removed since
+// (a hung disk outlasts the limits) keeps that newer answer.
 func (s *Service) notAdded(ctx context.Context, before domain.Ask, by Person, err error) error {
 	ctx = context.WithoutCancel(ctx)
-	if rerr := s.Store.Write(ctx, func(tx *sql.Tx) error {
+	rerr := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		cur, err := get(ctx, tx, before.ID)
+		if err != nil {
+			return err
+		}
+		if cur.State != domain.AskApproved || cur.TitleID != nil {
+			return ErrNotOpen
+		}
 		return database.Update(tx, "asks", &before, by.actor())
-	}); rerr != nil {
+	})
+	if errors.Is(rerr, ErrNotOpen) || errors.Is(rerr, database.ErrNotFound) {
+		log.Printf("asks: %s was approved by %s but could not be added, and has been answered since: %v", label(before), by.Name, err)
+		return ErrNotOpen
+	}
+	if rerr != nil {
 		log.Printf("asks: put back ask %d: %v", before.ID, rerr)
 	}
 	slow := errors.Is(err, metadata.ErrServiceSlow) || errors.Is(err, context.DeadlineExceeded)
@@ -712,7 +732,14 @@ func linePlace(ctx context.Context, db querier, a domain.Ask, set Settings, opt 
 	return nil
 }
 
-// TurnDown says no to an ask, with a note for the people who asked.
+// adding says the ask was approved a moment ago and its title is still on
+// its way into the Library. Past approveAddLimit the add has given up.
+func (s *Service) adding(a domain.Ask) bool {
+	return a.State == domain.AskApproved && a.TitleID == nil && a.DecidedAt != nil && s.now().Sub(*a.DecidedAt) < approveAddLimit
+}
+
+// TurnDown says no to an ask, with a note for the people who asked. An ask
+// whose title is being added is left alone: the title would arrive anyway.
 func (s *Service) TurnDown(ctx context.Context, id int64, by Person, note string) (domain.Ask, error) {
 	note = strings.TrimSpace(note)
 	if len(note) > 500 {
@@ -721,6 +748,13 @@ func (s *Service) TurnDown(ctx context.Context, id int64, by Person, note string
 	now := s.now()
 	var a domain.Ask
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		cur, err := get(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if s.adding(cur) {
+			return ErrAdding
+		}
 		// An approved ask whose title failed to add can still be turned down.
 		res, err := tx.Exec(turnDownSQL, id)
 		if err != nil {

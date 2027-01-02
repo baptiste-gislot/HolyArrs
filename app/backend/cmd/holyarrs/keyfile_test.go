@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 )
 
@@ -235,5 +237,83 @@ func TestMoveToNewMachineDocs(t *testing.T) {
 		if !strings.Contains(sec, want) {
 			t.Errorf("section does not say %q", want)
 		}
+	}
+}
+
+// A page that waits for a person is no failed start: a key file that is readable
+// but belongs to other data, and an owner variable to fix. The older version
+// needs the same key and reads the same variables.
+func TestWaitingForAPersonsKeyOrVariableIsNoFailedStart(t *testing.T) {
+	for name, tc := range map[string]struct {
+		prepare func(*testing.T, string)
+		page    string
+		is      func(error) bool
+	}{
+		"wrong key": {func(t *testing.T, dir string) {
+			s, err := database.Open(dir, database.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			key, err := secrets.LoadKey(dir, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := secrets.Open(t.Context(), s, key); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, secrets.KeyFile), []byte(strings.Repeat("ab", 32)+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}, "does not match this database", func(err error) bool { return errors.Is(err, secrets.ErrWrongKey) }},
+		"owner variable": {func(t *testing.T, _ string) {
+			t.Setenv(accounts.EnvOwnerName, "lab") // without its password
+		}, "the owner or API key from the environment could not be set up", func(err error) bool {
+			var es *accounts.EnvSetupError
+			return errors.As(err, &es)
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(secrets.EnvKeyFile, "")
+			dir := t.TempDir()
+			tc.prepare(t, dir)
+			l, _ := net.Listen("tcp", "127.0.0.1:0")
+			addr := l.Addr().String()
+			_ = l.Close()
+			c, err := parseFlags([]string{"-config", dir, "-addr", addr}, io.Discard)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// A limit the test never reaches: the check is stopped before the
+			// page is put up, so nothing here depends on the machine's speed.
+			_, starts := trialStart(t, dir, time.Hour)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- serve(ctx, c, runOpts{}) }()
+			page := ""
+			for deadline := time.Now().Add(2 * time.Minute); !strings.Contains(page, tc.page); {
+				select {
+				case err := <-done:
+					t.Fatalf("serve exited instead of keeping a page: %v", err)
+				case <-time.After(50 * time.Millisecond):
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("page %q", page)
+				}
+				if resp, err := http.Get("http://" + addr + "/"); err == nil {
+					b, _ := io.ReadAll(resp.Body)
+					resp.Body.Close()
+					page = string(b)
+				}
+			}
+			if s := starts(); !strings.Contains(s, `"starts":1`) {
+				t.Fatalf("counted as a failed start: %s", s)
+			}
+			cancel()
+			if err := <-done; !tc.is(err) {
+				t.Fatalf("serve ended with %v", err)
+			}
+		})
 	}
 }

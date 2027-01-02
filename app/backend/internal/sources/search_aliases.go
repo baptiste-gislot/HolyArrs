@@ -354,6 +354,9 @@ const searchShare = 0.3
 // release is tagged, so only a word search asks the other names, except the
 // wanted-language names, which are asked after an id answer too.
 func (c *Client) searchNamed(ctx context.Context, q Query, max int) (items []Item, slowed, err error) {
+	if q.typed && q.TV {
+		return c.searchTyped(ctx, q)
+	}
 	items, byID, err := c.search(ctx, q)
 	if err != nil {
 		return items, nil, err
@@ -441,7 +444,10 @@ func searchOtherNames(ctx context.Context, c *Client, q Query, items []Item, max
 
 // hasRoom says whether the Source's search window has space for one more
 // search without passing searchShare of its limit.
-func (c *Client) hasRoom() bool {
+func (c *Client) hasRoom() bool { return c.roomFor(searchShare) }
+
+// roomFor says whether one more search stays within that share of the limit.
+func (c *Client) roomFor(share float64) bool {
 	if c.cfg.PerWindow <= 0 {
 		return true
 	}
@@ -454,7 +460,7 @@ func (c *Client) hasRoom() bool {
 			n++
 		}
 	}
-	return float64(n+1) <= searchShare*float64(c.cfg.PerWindow)
+	return float64(n+1) <= share*float64(c.cfg.PerWindow)
 }
 
 // otherNameTexts picks the other names to search, in the order the metadata

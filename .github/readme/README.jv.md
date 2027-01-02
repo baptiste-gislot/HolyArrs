@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> iku siji aplikasi ing server sampéyan dhéwé kanggo sérial, film lan musik.<br>Tlusuri kaya ing aplikasi streaming, jaluk apa sing sampéyan karepaké, sabanjuré HolyArrs sing ngurus.</p>
 
-<p align="center"><b>Ngundhuhé kira-kira 16.1 MB · RAM kira-kira 93 MiB nalika nganggur ing instalasi anyar · amd64, arm64, armv7</b><br><sub>Enem aplikasi sing diganti HolyArrs gunggungé 685.0 MB yèn diundhuh kabèh.</sub></p>
+<p align="center"><b>Ngundhuhé kira-kira 19.8 MB · RAM kira-kira 93 MiB nalika nganggur ing instalasi anyar · amd64, arm64, armv7</b><br><sub>Enem aplikasi sing diganti HolyArrs gunggungé 697.1 MB yèn diundhuh kabèh.</sub></p>
 
 <p align="center"><a href="#quick-start">Wiwit cepet</a> · <a href="#why">Kena apa</a> · <a href="#what-it-does">Apa sing ditindakaké</a> · <a href="#moving">Pindhah saka aplikasi liya</a> · <a href="#manual">Buku pandhuan</a> · <a href="#help">Pitulungan</a></p>
 
@@ -101,10 +101,10 @@ Mula dakgawé dhéwé.
 
 | Aplikasi | Undhuhan (amd64) | RAM nalika nganggur | Siap sajroné |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr lan Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr lan Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Kira-kira 43 kali luwih cilik, RAM 8.5 kali luwih sithik, lan siap sajroné setengah detik. Ukuran undhuhan miturut Docker Hub (image linuxserver.io, amd64), diukur 2026-11-13. RAM lan wektu wiwit diukur 2026-12-06 ing instalasi anyar, HolyArrs 1.3.28.</sub>
+<sub>Kira-kira 35 kali luwih cilik, RAM 8.5 kali luwih sithik, lan siap sajroné setengah detik. Ukuran undhuhan miturut Docker Hub (image linuxserver.io, amd64), diukur 2027-01-01. RAM lan wektu wiwit diukur 2026-12-06 ing instalasi anyar, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Ana wong njaluk judhul. HolyArrs nggolèki ing indexer sampéyan, milih rilisan 
 | 🔌 **API aplikasi lawas** | Seerr, Prowlarr, Bazarr, Unpackerr lan Homepage tetep mlaku yèn API iki sampéyan aktifaké. |
 | 🗝️ **Ora butuh kunci API** | Judhul, gambar lan dhaptar populèr asalé saka server metadata HolyArrs. Kunci utawa server sampéyan dhéwé uga bisa dianggo. |
 | 🔒 **Kunci diènkripsi** | Tembung sandi lan kunci sing disimpen dikunci nganggo kunci utama sing ana ing folder config sampéyan. |
-| 🪶 **Cilik banget** | Image kira-kira 16.1 MB sing isiné mung HolyArrs. |
+| 🪶 **Cilik banget** | Image kira-kira 19.8 MB sing isiné mung HolyArrs. |
 
 <details>
 <summary><b>Deleng saben kaca nalika dianggo</b></summary>

@@ -50,7 +50,7 @@ func TestNamingLanguageEpisodes(t *testing.T) {
 		}
 		return nil
 	}
-	base := EpisodeFacts{NameFacts: NameFacts{Title: "Show", TMDB: "1", Ext: ".mkv"}, Order: OrderAired, Season: 1, Episodes: []int{1}, Titles: []string{"As Above"}}
+	base := EpisodeFacts{NameFacts: NameFacts{Title: "Show", TMDB: "1", Ext: ".mkv"}, DetailsSource: "tmdb", Order: OrderAired, Season: 1, Episodes: []int{1}, Titles: []string{"As Above"}}
 	de := NamingDefaults()
 	de.TitleLanguage = "de"
 	multi := base

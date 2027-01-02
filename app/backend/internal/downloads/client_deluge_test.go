@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -906,5 +907,24 @@ func TestDelugeRefusesALabelItCannotKeep(t *testing.T) {
 		if len(f.torrents) != 0 {
 			t.Errorf("Add(%q) left a torrent in Deluge", c)
 		}
+	}
+}
+
+func TestDelugeReadsRatioAndSeedingTime(t *testing.T) {
+	for _, tc := range []struct {
+		status    string
+		wantRatio float64
+		wantTime  int64
+	}{{`{"ratio":1.5,"seeding_time":90}`, 1.5, 90}, {`{"ratio":-1,"seeding_time":-1}`, 0, 0}, {`{}`, 0, 0}} {
+		var torrent delugeTorrent
+		if err := json.Unmarshal([]byte(tc.status), &torrent); err != nil {
+			t.Fatal(err)
+		}
+		if j := torrent.job(delugeHash); j.Ratio != tc.wantRatio || j.SeedingTime != tc.wantTime {
+			t.Fatalf("%s: ratio %v time %v", tc.status, j.Ratio, j.SeedingTime)
+		}
+	}
+	if !slices.Contains(delugeStatusKeys, "ratio") || !slices.Contains(delugeStatusKeys, "seeding_time") {
+		t.Fatal("status keys not asked for", delugeStatusKeys)
 	}
 }

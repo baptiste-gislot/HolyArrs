@@ -126,12 +126,16 @@ type DoctorOptions struct {
 	Now time.Time
 }
 
+// configShare names the kind of disk under the config folder. Tests replace
+// it: their temporary folders are often in memory, which the check fails.
+var configShare = files.IsNetworkShare
+
 // Run makes the whole report.
 func RunDoctor(ctx context.Context, o DoctorOptions) Report {
 	var r Report
 	uid, gid := os.Geteuid(), os.Getegid()
 	appChecks(&r, o.Version, uid, gid)
-	unraid := configChecks(&r, o.ConfigDir, uid, gid, files.IsNetworkShare)
+	unraid := configChecks(&r, o.ConfigDir, uid, gid, configShare)
 	if o.ConfigDir != "" {
 		if lockProbe != nil {
 			lockChecks(&r, o.ConfigDir, lockProbe, unraid)

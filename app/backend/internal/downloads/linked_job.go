@@ -25,14 +25,20 @@ func (m *Manager) linkedJob(ctx context.Context, e Engine, dr domain.Downloader,
 }
 
 // engineToRemove is the engine to remove d from its Downloader with. A job
-// that must stay there gives no engine: left then says why, and History too.
-// While that can't be told, the engine fails the removal, so it is tried later
+// that must stay there gives no engine: left then says why, and History too. So
+// does one a person left there: only their own Remove ends that (RemoveSaid).
+// removeFromClient passes own: that is the person's Remove, which nothing left
+// there stops. While that can't be told, the engine fails the removal, so it is tried later
 // where a failed one is.
-func (m *Manager) engineToRemove(ctx context.Context, dr domain.Downloader, d *domain.Download) (e Engine, left string, err error) {
+func (m *Manager) engineToRemove(ctx context.Context, dr domain.Downloader, d *domain.Download, own bool) (e Engine, left string, err error) {
 	if e, err = m.engine(ctx, dr); err != nil {
 		return nil, "", err
 	}
-	switch why := m.linkedJob(ctx, e, dr, d.ExternalID); why {
+	why := m.linkedJob(ctx, e, dr, d.ExternalID)
+	if why == "" && !own && m.leftThere(ctx, e, *d) {
+		why = "HolyArrs can't tell that it added it, or Leave it there was chosen for it"
+	}
+	switch why {
 	case "":
 		return e, "", nil
 	case cantReach(dr):

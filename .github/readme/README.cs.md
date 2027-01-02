@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> je jedna aplikace na vlastním hostingu pro tvoje seriály, filmy a hudbu.<br>Procházej jako ve streamovací aplikaci, požádej o to, co chceš, a zbytek vyřeší sama.</p>
 
-<p align="center"><b>Zhruba 16.1 MB ke stažení · zhruba 93 MiB RAM v klidu na čerstvé instalaci · amd64, arm64, armv7</b><br><sub>Šest aplikací, které nahrazuje, má dohromady ke stažení 685.0 MB.</sub></p>
+<p align="center"><b>Zhruba 19.8 MB ke stažení · zhruba 93 MiB RAM v klidu na čerstvé instalaci · amd64, arm64, armv7</b><br><sub>Šest aplikací, které nahrazuje, má dohromady ke stažení 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Rychlý start</a> · <a href="#why">Proč</a> · <a href="#what-it-does">Co umí</a> · <a href="#moving">Přechod z jiných aplikací</a> · <a href="#manual">Příručka</a> · <a href="#help">Pomoc</a></p>
 
@@ -100,10 +100,10 @@ Tak jsem ji vytvořil.
 
 | Aplikace | Stažení (amd64) | RAM v klidu | Připraveno za |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Zhruba 43krát menší, 8.5krát méně RAM a připraveno za půl sekundy. Velikost stažení podle Docker Hubu (image z linuxserver.io, amd64), změřeno 2026-11-13. RAM a start změřeny 2026-12-06 na čistých instalacích, HolyArrs 1.3.28.</sub>
+<sub>Zhruba 35krát menší, 8.5krát méně RAM a připraveno za půl sekundy. Velikost stažení podle Docker Hubu (image z linuxserver.io, amd64), změřeno 2027-01-01. RAM a start změřeny 2026-12-06 na čistých instalacích, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Někdo požádá o titul. HolyArrs prohledá tvoje indexery, podle tvých pravid
 | 🔌 **API pro dřívější aplikace** | Seerr, Prowlarr, Bazarr, Unpackerr a Homepage fungují dál, jakmile to zapneš. |
 | 🗝️ **Žádné API klíče** | Tituly, obrázky a žebříčky přicházejí z metadatového serveru HolyArrs. Fungují i tvoje vlastní klíče nebo server. |
 | 🔒 **Šifrované klíče** | Uložená hesla a klíče jsou zamčené hlavním klíčem, který leží ve tvé konfigurační složce. |
-| 🪶 **Drobný** | Image o velikosti zhruba 16.1 MB, ve kterém není nic než HolyArrs. |
+| 🪶 **Drobný** | Image o velikosti zhruba 19.8 MB, ve kterém není nic než HolyArrs. |
 
 <details>
 <summary><b>Podívej se na všechny stránky v pohybu</b></summary>

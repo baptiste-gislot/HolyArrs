@@ -3,7 +3,11 @@
 package plugins
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -48,6 +52,31 @@ func TestStopKillsAfterGrace(t *testing.T) {
 	}
 }
 
+// runningInGroup lists the processes of the group that still run. A killed
+// child whose parent is gone stays listed as a zombie until process 1 reads
+// its end, which the process 1 of a test container never does.
+func runningInGroup(t *testing.T, pgid int) []string {
+	t.Helper()
+	stats, err := filepath.Glob("/proc/[0-9]*/stat")
+	if err != nil || len(stats) == 0 {
+		t.Fatalf("no processes listed: %v", err)
+	}
+	var out []string
+	for _, p := range stats {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue // ended since it was listed
+		}
+		// "pid (name) state parent group ..."; the name may hold spaces.
+		s := string(b)
+		f := strings.Fields(s[strings.LastIndexByte(s, ')')+1:])
+		if len(f) > 2 && f[2] == strconv.Itoa(pgid) && f[0] != "Z" && f[0] != "X" {
+			out = append(out, p+" "+f[0])
+		}
+	}
+	return out
+}
+
 // A child that ignores SIGTERM is still killed when the main process exits on it.
 func TestStopKillsLeftoverChildren(t *testing.T) {
 	cmd := exec.Command("sh", "-c", `(trap '' TERM; while :; do sleep 0.05; done) & trap 'exit 0' TERM; while :; do sleep 0.05; done`)
@@ -63,7 +92,7 @@ func TestStopKillsLeftoverChildren(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(100 * time.Millisecond)
-	if err := syscall.Kill(-pgid, 0); err != syscall.ESRCH {
-		t.Fatalf("group still alive after Stop: %v", err)
+	if alive := runningInGroup(t, pgid); len(alive) > 0 {
+		t.Fatalf("still running after Stop: %v", alive)
 	}
 }

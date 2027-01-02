@@ -29,7 +29,7 @@ test.beforeAll(async ({ browser }) => {
 	put('Tamarind Quay (2013)', 'Old copy/Tamarind.Quay.2013.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
-	namingBefore = await (await page.request.get('/api/v1/settings/naming')).json();
+	namingBefore = ((await (await page.request.get('/api/v1/settings/naming')).json()) as { naming: unknown }).naming;
 	await page.goto('/settings/library-folders');
 	await page.getByRole('button', { name: 'Add a folder' }).click();
 	await page.getByLabel('Folder path').fill(lib);

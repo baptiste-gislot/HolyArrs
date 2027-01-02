@@ -12,5 +12,7 @@ func TestMain(m *testing.M) {
 	// container is never mapped; the unmapped check has its own tests.
 	parts.Register()
 	unmappedConfig = func(string) string { return "" }
+	// The temp dir may be in memory, which the config folder check fails.
+	configShare = func(string) (bool, string, error) { return false, "", nil }
 	os.Exit(m.Run())
 }

@@ -5,7 +5,6 @@ const (
 	reportSQL = `SELECT count(*) FROM slots s JOIN items i ON i.id = s.item_id
 		WHERE i.title_id = ? AND s.file_id IS NOT NULL`
 	reportSQL2 = "SELECT id FROM items WHERE title_id = ? AND kind = 'movie' ORDER BY id LIMIT 1"
-	reportSQL3 = "SELECT count(*) FROM items WHERE title_id = ? AND kind = 'episode' AND json_extract(numbers, '$.season') = ?"
 	reportSQL4 = "SELECT count(*) FROM parts WHERE id = ? AND title_id = ? AND kind = 'album'"
 	reportSQL5 = "SELECT count(*) FROM versions WHERE id = ? AND title_id = ?"
 	reportSQL6 = `SELECT id, version_id, file_id FROM slots WHERE item_id = ? AND file_id IS NOT NULL

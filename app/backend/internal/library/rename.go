@@ -351,6 +351,7 @@ func episodeFacts(t mediafiles.Title, f mediafiles.File, eps []importer.Episode)
 		})
 	}
 	fa := importer.EpisodeFactsFor(t.Name, year, t.SourceIDs, order, releasename.Parse(release, releasename.Hints{Show: true}), release, path.Ext(f.RelativePath), eps)
+	fa.DetailsSource = t.MetadataSource
 	addMediaLabels(f, &fa.NameFacts)
 	if step, ok := f.MediaInfo["step"].(string); ok && step != "" {
 		fa.Step = step

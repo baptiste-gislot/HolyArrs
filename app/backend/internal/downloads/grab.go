@@ -498,10 +498,6 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			} else if _, err := database.Insert(tx, "downloads", dl, by); err != nil {
 				return err
 			}
-			// Followed from now on, also when it was once left in the Downloader.
-			if err := showItem(tx, dl.DownloaderID, dl.ExternalID); err != nil {
-				return err
-			}
 		}
 		for _, id := range moved {
 			if _, err := tx.Exec("UPDATE slots SET active_download_id = ? WHERE id = ?", dl.ID, id); err != nil {
@@ -655,13 +651,14 @@ func savePackFiles(ctx context.Context, s *database.Store, id int64, files []dom
 // packSlotsWanted says every Slot of a pack file is wanted and its episode
 
 // and season are kept up to date, or the Slot itself wants it.
-func packSlotsWanted(ctx context.Context, db *sql.DB, slotIDs []int64) (bool, error) {
+func packSlotsWanted(ctx context.Context, db *sql.DB, slotIDs []int64, also ...mediafiles.SlotState) (bool, error) {
 	if len(slotIDs) == 0 {
 		return false, nil
 	}
+	states, _ := json.Marshal(append(also, mediafiles.SlotWanted))
 	var n int
 	err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM slots s JOIN items i ON i.id = s.item_id LEFT JOIN parts p ON p.id = i.part_id
-		WHERE s.id IN (SELECT value FROM json_each(?)) AND s.state = 'wanted' AND COALESCE(s.keep_up_to_date, i.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)) = 1`, jsonIDs(slotIDs)).Scan(&n)
+		WHERE s.id IN (SELECT value FROM json_each(?)) AND s.state IN (SELECT value FROM json_each(?)) AND COALESCE(s.keep_up_to_date, i.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)) = 1`, jsonIDs(slotIDs), string(states)).Scan(&n)
 	return n == len(slotIDs), err
 }
 
@@ -717,18 +714,16 @@ func claimPack(ctx context.Context, s *database.Store, id int64, was, next []dom
 }
 
 // partialPacks lists a show's season packs fetched a few episodes at a time
-
-// that are still in the Downloader (newest first), for one season or every
-
-// season when season is 0, with the show's pack_window.
-func partialPacks(ctx context.Context, db *sql.DB, titleID int64, season int) ([]domain.Download, int, error) {
+// that are still in the Downloader (newest first), with the show's pack_window.
+// inSeason, when set, is a condition on their episodes (alias i) with args.
+func partialPacks(ctx context.Context, db *sql.DB, titleID int64, inSeason string, args ...any) ([]domain.Download, int, error) {
 	var window int
 	if err := db.QueryRowContext(ctx, "SELECT pack_window FROM titles WHERE id = ?", titleID).Scan(&window); err != nil {
 		return nil, 0, err
 	}
 	ds, err := database.Select[domain.Download](ctx, db, "downloads", `json_array_length(pack_files) > 0 AND state IN (`+activeStates+`, 'finished', 'seeding')
 		AND EXISTS (SELECT 1 FROM json_each(pack_files) f, json_each(json_extract(f.value, '$.items')) it JOIN items i ON i.id = it.value
-		WHERE i.title_id = ? AND (? = 0 OR json_extract(i.numbers, '$.season') = ?)) ORDER BY id DESC`, titleID, season, season)
+		WHERE i.title_id = ?`+inSeason+`) ORDER BY id DESC`, append([]any{titleID}, args...)...)
 	return ds, window, err
 }
 

@@ -49,7 +49,7 @@ func imdbOf(ids map[string]string) string {
 // Release needs them. A failed read gives a doubt of unreadRule, and the next
 // Release reads again.
 func (s *Searcher) namesakes(ctx context.Context, t mediafiles.TitleRef) func(f found, p releasename.Result, sameID bool) doubt {
-	var shows []mediafiles.TitleRef
+	var shows, films []mediafiles.TitleRef
 	read, failed := false, false
 	called := map[string][]mediafiles.TitleRef{} // by the name as read; a search returns few different ones
 	// calledAs is the other shows ok takes, worked out once for each key.
@@ -122,10 +122,14 @@ func (s *Searcher) namesakes(ctx context.Context, t mediafiles.TitleRef) func(f 
 		dated := byName && p.Year.Value > 0 && t.Year > 0
 		if !read {
 			others := s.otherTitleRefs(ctx, t.ID)
-			shows = nil
+			shows, films = nil, nil
 			for _, o := range others {
-				if o.Kind == "show" {
+				switch o.Kind {
+				case "show":
 					shows = append(shows, o)
+				case "artist":
+				default:
+					films = append(films, o)
 				}
 			}
 			if others == nil || t.HasSeasonNames() && !mediafiles.AddSeasonNames(ctx, s.Store.Read(), shows) {
@@ -146,6 +150,20 @@ func (s *Searcher) namesakes(ctx context.Context, t mediafiles.TitleRef) func(f 
 				}
 			}
 			return doubt{}
+		}
+		// A search reads the name against this show alone. Read against every
+		// title, a longer show's name or a movie's may take it.
+		if p.Show != nil && p.Show.AfterWords {
+			all := mediafiles.ParseForLibrary(name, releasename.Hints{Show: true}, slices.Concat(mine, shows, films))
+			if all.Show == nil || mediafiles.MatchTitle(all, mine).Title == nil {
+				return doubt{"namesake", "the words after the show's name may belong to another title of your Library"}
+			}
+		}
+		if p.Show != nil && p.Show.NoSeason && !sameID {
+			film := releasename.Result{Title: p.Title, Year: p.Year} // as a movie would be named
+			if i := slices.IndexFunc(films, func(o mediafiles.TitleRef) bool { return fits(film, o) }); i >= 0 {
+				return doubt{"namesake", "the name gives no season or episode, so it may be the movie " + showLabel(films[i])}
+			}
 		}
 		plain := p
 		if p.Show != nil && t.HasSeasonNames() {

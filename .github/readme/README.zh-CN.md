@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> 是一个自托管应用，管理你的剧集、电影和音乐。<br>像用流媒体应用一样浏览，想看什么就提出请求，剩下的交给它。</p>
 
-<p align="center"><b>下载约 16.1 MB · 全新安装时空闲内存约 93 MiB · amd64、arm64、armv7</b><br><sub>它所取代的六个应用，加起来要下载 685.0 MB。</sub></p>
+<p align="center"><b>下载约 19.8 MB · 全新安装时空闲内存约 93 MiB · amd64、arm64、armv7</b><br><sub>它所取代的六个应用，加起来要下载 697.1 MB。</sub></p>
 
 <p align="center"><a href="#quick-start">快速开始</a> · <a href="#why">为什么</a> · <a href="#what-it-does">功能</a> · <a href="#moving">从其他应用迁移</a> · <a href="#manual">手册</a> · <a href="#help">帮助</a></p>
 
@@ -100,10 +100,10 @@ docker compose up -d
 
 | 应用 | 下载大小（amd64） | 空闲内存 | 就绪用时 |
 |---|---|---|---|
-| Sonarr、Radarr、Lidarr、Prowlarr、Bazarr 和 Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr、Radarr、Lidarr、Prowlarr、Bazarr 和 Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>体积小约 43 倍，内存少约 8.5 倍，半秒即可就绪。下载大小以 Docker Hub 显示为准（linuxserver.io 镜像，amd64），2026-11-13 测量。内存和启动时间于 2026-12-06 在全新安装上测量，HolyArrs 1.3.28。</sub>
+<sub>体积小约 35 倍，内存少约 8.5 倍，半秒即可就绪。下载大小以 Docker Hub 显示为准（linuxserver.io 镜像，amd64），2027-01-01 测量。内存和启动时间于 2026-12-06 在全新安装上测量，HolyArrs 1.3.28。</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ docker compose up -d
 | 🔌 **旧应用 API** | 开启后，Seerr、Prowlarr、Bazarr、Unpackerr 和 Homepage 都能继续工作。 |
 | 🗝️ **不需要 API 密钥** | 标题、海报和榜单都来自 HolyArrs 元数据服务器。也可以用你自己的密钥或服务器。 |
 | 🔒 **加密保存密钥** | 保存的密码和密钥由主密钥锁定，主密钥放在你的配置文件夹里。 |
-| 🪶 **很小** | 镜像约 16.1 MB，里面只有 HolyArrs。 |
+| 🪶 **很小** | 镜像约 19.8 MB，里面只有 HolyArrs。 |
 
 <details>
 <summary><b>查看每个页面的动态效果</b></summary>

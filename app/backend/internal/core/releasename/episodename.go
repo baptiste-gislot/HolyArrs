@@ -30,6 +30,8 @@ var (
 	// and digits: a stand-in a source uses before the real name is known.
 	rePlaceholder = regexp.MustCompile(`^(?:tba|tbd|tbc|tobeannounced|untitled|episode\d*|ep\d+|folge\d+|\d+)$`)
 	reDigits      = regexp.MustCompile(`\d+`)
+	// reCountName is a chapter, part or day given by its number alone.
+	reCountName = regexp.MustCompile(`^(?:chapter|part|pt|day)(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|[ivx]{1,5})$`)
 )
 
 var partWords = []string{"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
@@ -169,6 +171,18 @@ func (f NameForm) Closeness(e NameForm) int {
 // episode's name.
 func (f NameForm) Same(e NameForm) bool {
 	return f.Plain != "" && (f.Plain == e.Plain || !f.Cut && f.Part > 0 && f.Part == e.Part && f.Base != "" && f.Base == e.Base)
+}
+
+// CountsOnly says the name of episode number only counts ("Episode 7",
+// "Chapter 3", "TBA"), so it does not tell which episode it is across two
+// numberings. Digits alone count only when they are its number: "99" can be
+// the name of episode 9.
+func CountsOnly(s string, number int) bool {
+	p := PlainTitle(s)
+	if p != "" && strings.Trim(p, "0123456789") == "" {
+		return strings.TrimLeft(p, "0") == strconv.Itoa(number)
+	}
+	return rePlaceholder.MatchString(p) || reCountName.MatchString(p)
 }
 
 // standInNumber is the number a stand-in name gives ("Episode 3": 3); -1

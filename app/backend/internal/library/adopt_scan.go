@@ -673,19 +673,20 @@ func (s *Service) recordFound(ctx context.Context, lf mediafiles.LibraryFolder, 
 // longer wanted. A file that does not fit (edition, audio) stays a note.
 func (s *Service) linkFoundMovie(ctx context.Context, lf mediafiles.LibraryFolder, v mediafiles.Version, by domain.Actor) error {
 	notes, err := database.Select[mediafiles.File](ctx, s.Store.Read(), "files", "version_id = ? AND origin = 'found' AND state = 'present'", v.ID)
-	if err != nil {
+	if err != nil || len(notes) == 0 {
 		return err
 	}
 	var linked int
 	_ = s.Store.Read().QueryRowContext(ctx, "SELECT count(*) FROM files WHERE version_id = ? AND origin != 'found' AND state = 'present'", v.ID).Scan(&linked)
 	var only, extras, parts []mediafiles.File
+	names, minutes := s.namesAndMinutes(ctx, v.TitleID)
 	for _, f := range notes {
 		if len(f.SlotIDs) > 0 || f.Protected {
 			continue
 		}
 		rel := strings.TrimPrefix(f.RelativePath, v.FolderName+"/")
 		switch {
-		case movieExtraIn(v.FolderName, rel):
+		case movieExtraIn(v.FolderName, rel), importer.BonusVideo(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)), names, minutes):
 			// An extra (a trailer, a featurette) is never the movie, so it is
 			// never linked as its copy; it stays a note beside it.
 			extras = append(extras, f)

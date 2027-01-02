@@ -6,7 +6,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
-	import { FolderPicker, LibraryToolPage, adoptParts, blocker, episodeCode, itemsFor, pickLine, resultLine, startPick, startTicked, samePlace, oneTickPerTrack, oneTickPerPlace, importScope, rematchAlbum, dropTrack, type ByHandFile, type ByHandResult, type ByHandScan, type ImportMode, type Pick } from '#lib/mediafiles/index.ts';
+	import { FolderPicker, LibraryToolPage, adoptParts, blocker, episodeCode, itemsFor, pickLine, resultLine, startPick, startTicked, oneTickPerPlace, placeKey, rematched, filled, rematchAlbum, dropTrack, importScope, type ByHandFile, type ByHandResult, type ByHandScan, type ImportMode, type Pick } from '#lib/mediafiles/index.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { api, message } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -25,7 +25,6 @@
 	let scan = $state<ByHandScan | null>(null);
 	let picks = $state<Record<string, Pick | null>>({});
 	let ticked = $state<Record<string, boolean>>({});
-	let held = $state<Record<string, boolean>>({});
 	let results = $state<Record<string, ByHandResult>>({});
 	let importing = $state(false);
 	let error = $state('');
@@ -63,6 +62,8 @@
 
 	const files = $derived(scan?.files ?? []);
 	const items = $derived(itemsFor(files, picks, ticked, mode));
+	// The tracks, episodes and movies a ticked file goes to.
+	const taken = $derived(new Set(files.filter((f) => ticked[f.path]).map((f) => placeKey(picks[f.path]))));
 	const seasons = $derived([...new Set(episodes.map((e) => e.season))].sort((a, b) => a - b));
 	const seasonEps = $derived(episodes.filter((e) => e.season === season));
 	const pickedTrack = $derived(tracks.find((x) => x.id === trackId));
@@ -93,7 +94,7 @@
 				p[f.path] = startPick(f);
 				t[f.path] = startTicked(f, p[f.path]);
 			}
-			held = only ? oneTickPerPlace(s.files, p, t) : oneTickPerTrack(s.files, p, t);
+			oneTickPerPlace(s.files, p, t);
 			picks = p;
 			ticked = t;
 			scan = s;
@@ -190,7 +191,6 @@
 				const r = rematchAlbum(s.files, picks, ticked, album);
 				picks = r.picks;
 				ticked = r.ticked;
-				held = r.held;
 				scan = s;
 			}
 		} catch (err) {
@@ -237,6 +237,7 @@
 						slot_id: trackSlot(pickedTrack)?.id
 					}
 				: {};
+		const was = placeKey(picks[editFor]);
 		picks[editFor] = {
 			...music,
 			title_id: chosen.id,
@@ -250,27 +251,17 @@
 			has_file: hasFile()
 		};
 		const f = files.find((x) => x.path === editFor);
-		tick(editFor, !!f && !blocker(f, picks[editFor]));
+		ticked[editFor] = !!f && !blocker(f, picks[editFor]);
+		rematched(files, picks, ticked, editFor, was);
 		editFor = null;
-	}
-
-	// A place holds one file, so ticking one unticks the others that go there.
-	function tick(path: string, on: boolean) {
-		ticked[path] = on;
-		if (!on) return;
-		held[path] = false;
-		for (const other of samePlace(picks, path)) {
-			if (!ticked[other]) continue;
-			ticked[other] = false;
-			held[other] = true;
-		}
 	}
 
 	function setReplace(f: ByHandFile, on: boolean) {
 		const p = picks[f.path];
 		if (!p) return;
 		picks[f.path] = { ...p, replace: on };
-		tick(f.path, !blocker(f, picks[f.path]));
+		ticked[f.path] = !blocker(f, picks[f.path]);
+		oneTickPerPlace(files, picks, ticked);
 	}
 
 	async function doImport() {
@@ -292,12 +283,10 @@
 				for (const x of r.results) {
 					next[x.path] = x;
 					if (x.outcome === 'placed') {
-						// Every file aimed at that place now finds it taken.
-						for (const k of [x.path, ...samePlace(picks, x.path)]) {
-							const p = picks[k];
-							if (p) picks[k] = { ...p, has_file: true, replace: false };
-							ticked[k] = false;
-						}
+						ticked[x.path] = false;
+						const p = picks[x.path];
+						if (p) picks[x.path] = { ...p, has_file: true, replace: false };
+						filled(files, picks, ticked, x.path);
 					}
 				}
 				n += r.placed;
@@ -352,7 +341,7 @@
 						<li data-testid="import-file">
 							<div class="top">
 								<label class="tick">
-									<input type="checkbox" checked={!!ticked[f.path]} onchange={(e) => tick(f.path, e.currentTarget.checked)} disabled={!!why || importing} aria-label={tr('library.byHand.importName', { name: ltr(f.name) })} />
+									<input type="checkbox" bind:checked={ticked[f.path]} onchange={() => oneTickPerPlace(files, picks, ticked, f.path)} disabled={!!why || importing} aria-label={tr('library.byHand.importName', { name: ltr(f.name) })} />
 									<span class="mono small path">{f.name}</span>
 								</label>
 								<span class="meta xs muted">{bytes(f.size)}{#if f.quality}{' · '}{stepLabel(f.quality)}{/if}</span>
@@ -370,7 +359,7 @@
 									<span class="small">{tr('mediafiles.byHand.replace')}</span>
 								</label>
 							{/if}
-							{#if done?.outcome !== 'placed'}{#if why}<p class="xs muted">{why}</p>{:else if f.note}<p class="xs muted">{serverWords(f.note)}</p>{:else if held[f.path] && !ticked[f.path] && !done}<p class="xs muted">{tr(p?.title_kind === 'artist' ? 'mediafiles.byHand.music.sameTrack' : 'library.byHand.placeTaken')}</p>{/if}{/if}
+							{#if done?.outcome !== 'placed'}{#if why}<p class="xs muted">{why}</p>{:else if f.note}<p class="xs muted">{serverWords(f.note)}</p>{:else if !ticked[f.path] && !done && placeKey(p) && taken.has(placeKey(p))}<p class="xs muted">{tr(p?.title_kind === 'artist' ? 'mediafiles.byHand.music.sameTrack' : p?.title_kind === 'show' ? 'mediafiles.byHand.sameEpisode' : 'mediafiles.byHand.sameMovie')}</p>{/if}{/if}
 							{#if done}
 								<p class="xs" class:ok-text={done.outcome === 'placed'} class:bad-text={done.outcome !== 'placed'} role="status">
 									{resultLine(done)}{#if done.title_id && done.outcome === 'placed'}{' · '}<a href={to(`/library/${done.title_id}`)}>{tr('mediafiles.poster.open')}</a>{/if}

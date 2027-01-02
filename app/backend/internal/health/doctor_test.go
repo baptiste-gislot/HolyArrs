@@ -85,7 +85,7 @@ func TestDoctorFolders(t *testing.T) {
 func writeFolder(s *database.Store, path string) error {
 	return s.Write(context.Background(), func(tx *sql.Tx) error {
 		_, err := tx.Exec(`INSERT INTO library_folders (created_at, created_by, updated_at, updated_by, path, kind, label, health, same_disk_as)
-			VALUES ('t', '{}', 't', '{}', ?, 'movie', 'Movies', 'ok', '[]')`, path)
+			VALUES ('2026-01-02T03:04:05Z', '{}', '2026-01-02T03:04:05Z', '{}', ?, 'movie', 'Movies', 'ok', '[]')`, path)
 		return err
 	})
 }

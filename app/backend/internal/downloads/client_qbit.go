@@ -178,7 +178,7 @@ func (r AddRequest) confirmedID(j Job) string {
 func (q *Qbittorrent) addRefused(ctx context.Context, hash string, r AddRequest) (string, error) {
 	if r.Category != "" && releasename.ValidInfoHash(hash) && !r.Skip[hash] {
 		if j, err := q.Get(ctx, hash); err == nil && sameCategory(j.Category, r.Category) && !r.Skip[j.ID] {
-			return r.confirmedID(j), nil
+			return r.there(j), nil
 		}
 	}
 	return "", releaseRefused{"qbittorrent refused the torrent"}

@@ -33,7 +33,7 @@ var (
 var delugeStatusKeys = []string{
 	"name", "label", "save_path", "total_wanted", "progress",
 	"download_payload_rate", "upload_payload_rate", "num_seeds", "num_peers", "eta", "state", "is_finished",
-	"move_completed", "move_completed_path", "completed_time",
+	"move_completed", "move_completed_path", "completed_time", "ratio", "seeding_time", "time_added",
 }
 
 // Deluge is a Client for the Deluge web JSON-RPC API.
@@ -82,6 +82,9 @@ type delugeTorrent struct {
 	MoveCompleted       bool    `json:"move_completed"`
 	MoveCompletedPath   string  `json:"move_completed_path"`
 	CompletedTime       float64 `json:"completed_time"`
+	Ratio               float64 `json:"ratio"` // below 0 when there is none
+	SeedingTime         float64 `json:"seeding_time"`
+	TimeAdded           float64 `json:"time_added"`
 }
 
 // NewDeluge returns a client for the Deluge at base, using pass and h.
@@ -574,7 +577,7 @@ func (t delugeTorrent) job(id string) Job {
 	}
 	return Job{MoveTo: moveTo, ID: strings.ToLower(id), Name: t.Name, Category: t.Label, SavePath: t.SavePath, ContentPath: content,
 		Size: t.TotalWanted, Progress: progress, Speed: max(t.DownloadPayloadRate, 0), UpSpeed: max(t.UploadPayloadRate, 0), Seeds: max(t.NumSeeds, 0), Peers: max(t.NumPeers, 0), ETA: eta,
-		State: state, Detail: detail}
+		State: state, Detail: detail, Ratio: max(t.Ratio, 0), SeedingTime: max(int64(t.SeedingTime), 0), AddedAt: max(int64(t.TimeAdded), 0)}
 }
 
 func delugeState(state string, finished bool) string {

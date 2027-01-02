@@ -440,7 +440,8 @@ test('a read-only Downloader: Select all + Remove hides its finished jobs and le
 	expect((await put(false)).ok()).toBe(true);
 	try {
 		await page.goto('/downloads');
-		const old = page.locator('[data-testid="dl-table-row"]').filter({ hasText: 'Old.Outside.Job' });
+		// Only this Downloader's rows: another spec may have left a second qBittorrent on the same fake.
+		const old = page.locator('[data-testid="dl-table-row"]').filter({ hasText: 'Old.Outside.Job' }).filter({ has: page.getByRole('img', { name: `${dl.name} · Torrent`, exact: true }) });
 		await expect(old).toHaveCount(3, { timeout: 30_000 });
 		await openRow(old.first());
 		await expect(pane().getByTestId('dl-panel-remove')).toBeEnabled();
@@ -478,7 +479,8 @@ test('torrents that can go and jobs of a read-only SABnzbd leave in one Remove, 
 	expect(saved.ok(), await saved.text()).toBe(true);
 	try {
 		await page.goto('/downloads');
-		const torrents = page.locator('[data-testid="dl-table-row"]').filter({ hasText: /Old\.Outside\.Job\.[45]/ });
+		const first = downloaders.find((d) => d.kind === 'qbittorrent')!;
+		const torrents = page.locator('[data-testid="dl-table-row"]').filter({ hasText: /Old\.Outside\.Job\.[45]/ }).filter({ has: page.getByRole('img', { name: `${first.name} · Torrent`, exact: true }) });
 		const usenet = page.locator('[data-testid="dl-table-row"]').filter({ hasText: 'Old.Usenet.Job' });
 		await expect(torrents).toHaveCount(2, { timeout: 30_000 });
 		await expect(usenet).toHaveCount(3, { timeout: 60_000 });

@@ -58,7 +58,7 @@ func scoreTraits(p releasename.Result, rules PickRulesBody) (int, []traitHit) {
 // separators, case or a file extension ("S W A T S01 DDP5 1" and
 // "S.W.A.T.S01.DDP5.1.mkv"). A plus still counts (HDR10+ is not HDR10). A
 // Source lists a release with the extension where the stored name of the
-// file has none.
+// file has none. A last "divx" does not count: a .divx file's name carries it.
 func sameRelease(a, b string) bool {
 	key := func(s string) string {
 		s = strings.ToLower(strings.TrimSpace(s))
@@ -75,7 +75,7 @@ func sameRelease(a, b string) bool {
 			return -1
 		}, s)
 	}
-	return key(a) != "" && key(a) == key(b)
+	return key(a) != "" && strings.TrimSuffix(key(a), "divx") == strings.TrimSuffix(key(b), "divx")
 }
 
 // gainOver reports whether points beat cur by at least step, worked out in

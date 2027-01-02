@@ -81,7 +81,6 @@
 	"library.byHand.noFiles": "No video or music files here",
 	"library.byHand.noVideos": "No video files here",
 	"library.byHand.onlyFor": "Files here are matched only to",
-	"library.byHand.placeTaken": "Another file goes to the same place. Tick this one to use it instead.",
 	"library.byHand.noFilesHint": "Pick the folder that holds the files, or one file.",
 	"library.byHand.filesInOne": "1 file in {path}. Sure matches are ticked. Fix the rest with Change.",
 	"library.byHand.filesInMany": "{n} files in {path}. Sure matches are ticked. Fix the rest with Change.",

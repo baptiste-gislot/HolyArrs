@@ -96,7 +96,7 @@ func TestChooseAlbum_MixNeedsConfirm(t *testing.T) {
 	}
 	_, err = sr.Choose(context.Background(), r.ID, 0, false, domain.System)
 	var nf *NeedsForceError
-	if !errors.As(err, &nf) || !strings.Contains(err.Error(), "mix") || !strings.Contains(err.Error(), "already has a copy as good") {
+	if !errors.As(err, &nf) || !strings.Contains(err.Error(), "mix") || !strings.Contains(err.Error(), "already has a better copy") {
 		t.Fatalf("mixed album not refused: %v", err)
 	}
 	if st := f.state(t, ltaTracks[1]); st == mediafiles.SlotChosen {

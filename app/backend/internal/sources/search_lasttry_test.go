@@ -372,7 +372,7 @@ func TestLastTry_WhoAsks(t *testing.T) {
 		{"automatic", mediafiles.SlotWanted, false, nil, 2},
 		{"a person", mediafiles.SlotWanted, false, map[string]any{"by_hand": true}, 4},
 		{"a person, for a better copy", mediafiles.SlotBetterWanted, true, map[string]any{"by_hand": true}, 2},
-		{"a person's own words", mediafiles.SlotWanted, false, map[string]any{"by_hand": true, "words": "copper"}, 1},
+		{"a person's own words", mediafiles.SlotWanted, false, map[string]any{"by_hand": true, "words": "copper"}, 2}, // with the number and without, no last try
 		{"after a failed download", mediafiles.SlotFailed, false, nil, 4},
 	} {
 		t.Run(c.name, func(t *testing.T) {

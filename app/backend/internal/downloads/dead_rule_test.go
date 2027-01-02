@@ -73,6 +73,15 @@ func TestPauseSupersededTorrent(t *testing.T) {
 	}{
 		{name: "still empty", pause: true},
 		{name: "stalled", stall: true, pause: true},
+		{name: "stalled before 1.5.0", stall: true, pause: true, setup: func(t *testing.T, w *world, _ int64) {
+			w.exec(t, "UPDATE releases SET state = 'chosen'")
+		}},
+		{name: "stalled and judged again", stall: true, pause: true, setup: func(t *testing.T, w *world, _ int64) {
+			w.exec(t, "UPDATE releases SET state = 'held'")
+		}},
+		{name: "stalled and turned down by hand", stall: true, setup: func(t *testing.T, w *world, _ int64) {
+			w.exec(t, "UPDATE releases SET state = 'turned_down'")
+		}},
 		{name: "normal timeout still waiting for metadata", stall: true, waiting: true, pause: true},
 		{name: "normal timeout metadata arrived", stall: true, waiting: true, change: map[string]any{"state": "downloading", "size": 1000}},
 		{name: "custom share action", stall: true, change: map[string]any{"ratio_limit": -2, "seeding_time_limit": -2, "inactive_seeding_time_limit": -2, "share_limit_action": "EnableSuperSeeding"}},
@@ -167,7 +176,7 @@ func TestPauseSupersededTorrent(t *testing.T) {
 					wantFiles = 0
 				}
 				if d.State != "failed" || d.StateReason == nil || !strings.HasPrefix(*d.StateReason, StallPrefix) ||
-					w.release(t).State != "chosen" || len(w.failedSlots) != 1 || len(d.FilesSeen) != wantFiles {
+					w.release(t).State != "passed_over" || len(w.failedSlots) != 1 || len(d.FilesSeen) != wantFiles {
 					t.Fatalf("expected a retained stalled torrent, got %s %v, release %s, files %v", d.State, d.StateReason, w.release(t).State, d.FilesSeen)
 				}
 			} else {

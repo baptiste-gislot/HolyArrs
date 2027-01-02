@@ -229,7 +229,7 @@
 	.pill { display: inline-flex; align-items: center; justify-self: start; max-width: 100%; height: 22px; padding: 0 8px; border-radius: var(--r-pill); overflow: hidden; text-overflow: ellipsis; font: 600 12px/1 var(--font-ui); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.pill.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok-text); }
 	.pill.un { background: color-mix(in srgb, var(--wait) 14%, transparent); color: var(--wait-text); }
-	.pill.off { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+	.pill.off { background: color-mix(in srgb, var(--text) 2%, transparent); color: var(--text-muted); }
 	.pk { display: block; width: 100%; min-width: 0; max-width: 100%; height: 36px; box-sizing: border-box; padding-block: 0; padding-inline: 11px 30px; border: 0; border-radius: var(--r-btn); background-color: var(--surface-2); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; background-size: 14px; color: var(--text); font: var(--t-subhead); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; appearance: none; -webkit-appearance: none; cursor: pointer; }
 	:global([dir='rtl']) .pk { background-position: left 9px center; }
 	.pk:hover { background-color: color-mix(in srgb, var(--text) 9%, var(--surface-2)); }

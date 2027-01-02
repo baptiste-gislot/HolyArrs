@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> är en egenhostad app för dina serier, filmer och din musik.<br>Bläddra som i en streamingapp, be om det du vill ha, så sköter den resten.</p>
 
-<p align="center"><b>Cirka 16.1 MB att ladda ner · cirka 93 MiB RAM i viloläge på en ny installation · amd64, arm64, armv7</b><br><sub>De sex appar den ersätter är tillsammans 685.0 MB att ladda ner.</sub></p>
+<p align="center"><b>Cirka 19.8 MB att ladda ner · cirka 93 MiB RAM i viloläge på en ny installation · amd64, arm64, armv7</b><br><sub>De sex appar den ersätter är tillsammans 697.1 MB att ladda ner.</sub></p>
 
 <p align="center"><a href="#quick-start">Snabbstart</a> · <a href="#why">Varför</a> · <a href="#what-it-does">Vad den gör</a> · <a href="#moving">Byta från andra appar</a> · <a href="#manual">Manualen</a> · <a href="#help">Hjälp</a></p>
 
@@ -100,10 +100,10 @@ Så jag byggde den.
 
 | App | Nedladdning (amd64) | RAM i viloläge | Redo på |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr och Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr och Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Cirka 43 gånger mindre, 8.5 gånger mindre RAM och redo på en halv sekund. Nedladdningsstorlek enligt Docker Hub (images från linuxserver.io, amd64), uppmätt 2026-11-13. RAM och uppstart uppmätta 2026-12-06 på nya installationer, HolyArrs 1.3.28.</sub>
+<sub>Cirka 35 gånger mindre, 8.5 gånger mindre RAM och redo på en halv sekund. Nedladdningsstorlek enligt Docker Hub (images från linuxserver.io, amd64), uppmätt 2027-01-01. RAM och uppstart uppmätta 2026-12-06 på nya installationer, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Någon ber om en titel. HolyArrs söker igenom dina indexerare, väljer den bäs
 | 🔌 **API för tidigare appar** | Seerr, Prowlarr, Bazarr, Unpackerr och Homepage fortsätter att fungera när du har slagit på det. |
 | 🗝️ **Inga API-nycklar behövs** | Titlar, bilder och topplistor kommer från HolyArrs metadataserver. Egna nycklar eller en egen server fungerar också. |
 | 🔒 **Krypterade nycklar** | Sparade lösenord och nycklar låses med en huvudnyckel som ligger i din konfigurationsmapp. |
-| 🪶 **Pytteliten** | En image på cirka 16.1 MB med inget annat än HolyArrs i. |
+| 🪶 **Pytteliten** | En image på cirka 19.8 MB med inget annat än HolyArrs i. |
 
 <details>
 <summary><b>Se alla sidor i rörelse</b></summary>

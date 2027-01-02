@@ -1441,6 +1441,7 @@
 	"server.importer.the-current-file-is-protected-turn": "the current file is protected; turn its protection off first",
 	"server.importer.the-new-path-would-be-too": "the new path would be too long ({n} characters, the limit here is {max})",
 	"server.importer.the-new-path-would-leave-the": "the new path would leave the Library folder",
+	"server.importer.another-file-in-this-import": "another file in this import already went to this item",
 	"server.importer.this-already-has-a-file-replace": "this already has a file; replace it or pick another Version",
 	"server.importer.this-is-the-file-it-already": "this is the file it already has",
 	"server.downloads.this-download-does-not-wait-for": "this download does not wait for an import",
@@ -2813,9 +2814,9 @@
 	"server.importer.by-clean-name-and-year": "{name} ({year}) by clean name and year",
 	"server.importer.by-clean-name-the-name-says": "{name} ({year}) by clean name; the name says {year2}",
 	"server.importer.by-clean-name-2": "{name} by clean name",
+	"server.importer.named-as-a-bonus-video": "named as a bonus video, such as a trailer",
 	"server.importer.a-sample-not-the-full-video": "a sample, not the full video",
 	"server.importer.give-a-movie-or-show-in-the": "give a movie or show in the Library, for a show a season it has, or a season and an episode it has, and only a Version it has",
-	"server.importer.an-extra-not-the-full-video": "an extra, not the full video",
 	"server.importer.a-sample-not-the-full-video-2": "a sample, not the full video (it plays {n} minutes)",
 	"server.importer.a-sample-not-the-full-video-3": "a sample, not the full video (it plays {n} seconds)",
 	"server.importer.holds": "holds {names}",
@@ -3194,5 +3195,10 @@
 	"server.sources.needs-your-browser-cookie": "{name} needs your browser cookie",
 	"server.sources.needs-your-user-id-and-your": "{name} needs your user id and your passkey",
 	"server.sources.couldn-t-get-the-list-of": "couldn't get the list of sites; check that HolyArrs can reach the internet",
-	"server.importer.the-movie-is-in-files-and-2": "the movie is in {n} files, and HolyArrs keeps one file for a movie"
+	"server.importer.the-movie-is-in-files-and-2": "the movie is in {n} files, and HolyArrs keeps one file for a movie",
+	"server.downloads.stopped-seeding-it-but-does": "{name} stopped seeding it, but does not report the Indexer's seed goal as met, so it stays there. Resume it, or remove it by hand. If it won't resume, raise the torrent's own seeding limit there first",
+	"server.downloads.stopped-seeding-it-but-does-2": "{name} stopped seeding it, but does not report the Indexer's seed goal as met, so it stays there. aria2 cannot resume it, so remove it by hand",
+	"server.sources.has-a-protected-copy-and-stays": "{episodes} has a protected copy and stays",
+	"server.sources.have-a-protected-copy-and-stay": "{episodes} have a protected copy and stay",
+	"server.sources.choosing-it-replaces-also-better-copies": "choosing it replaces {episodes}, also better copies"
 }

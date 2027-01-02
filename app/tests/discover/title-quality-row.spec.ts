@@ -88,7 +88,8 @@ test('an edited ready-made set says what it picks', async ({ page }) => {
 			expect(await row.evaluate((e) => e.scrollWidth > e.clientWidth + 1), `cut off at ${width}`).toBe(false);
 			expect((await fits(page, 'quality-row')).clipped, `at ${width}`).toEqual([]);
 		}
-		await expect(page.getByText(`${set.name}, edited`, { exact: true })).toBeVisible();
+		// The row's choice still names the ready-made set it was made from.
+		await expect(page.getByTestId('quality-row').getByRole('radio', { name: set.name, exact: true })).toBeChecked();
 	} finally {
 		expect((await call('PUT', `/pick-rules/${rules}`, { name: set.name, kinds: set.kinds, body: set.body })).ok()).toBe(true);
 	}

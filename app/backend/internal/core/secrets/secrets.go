@@ -223,7 +223,11 @@ func Open(ctx context.Context, s *database.Store, key []byte) (*Vault, error) {
 		return nil, err
 	default:
 		got, err := v.Get(ctx, id)
-		if err != nil || got != checkText {
+		// A check value that cannot be read says nothing about the key.
+		if err != nil && !errors.Is(err, ErrWrongKey) {
+			return nil, fmt.Errorf("the saved check of the master key cannot be read: %w", err)
+		}
+		if got != checkText {
 			return nil, ErrWrongKey
 		}
 	}

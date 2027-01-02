@@ -140,6 +140,10 @@ func checkName(ctx context.Context, cfg Config, host string) (net.IP, error) {
 		}
 		got, err := look(ctx, host)
 		if err != nil || len(got) == 0 {
+			if de := (*net.DNSError)(nil); errors.As(err, &de) && !de.IsNotFound {
+				// Not a refusal of the address: the name server did not say.
+				return nil, fmt.Errorf("the Source name could not be looked up here, so its address cannot be checked: %w", err)
+			}
 			return nil, fmt.Errorf("%w: the Source name could not be looked up here, so its address cannot be checked", outbound.ErrAddressRefused)
 		}
 		ips = got
@@ -184,12 +188,26 @@ var errOverTLS = errors.New("connected over https")
 // send is sendOnce, and marks a failure after a TLS connection: whatever went
 // wrong then, the address does speak https.
 func (c *Client) send(ctx context.Context, method, raw string, payload []byte, head http.Header) ([]byte, error) {
-	var secure atomic.Bool
+	var secure, connected atomic.Bool
 	body, err := c.sendOnce(httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(i httptrace.GotConnInfo) {
 		if _, ok := i.Conn.(*tls.Conn); ok {
 			secure.Store(true)
 		}
+		connected.Store(true)
+	}, ConnectDone: func(network, _ string, err error) {
+		// Also one that failed later, such as in TLS or at a proxy. Only tcp:
+		// asking a name server is a udp connection.
+		if err == nil && strings.HasPrefix(network, "tcp") {
+			connected.Store(true)
+		}
 	}}), method, raw, payload, head)
+	// A plugin's own transport reports no connection either way, and a call
+	// HolyArrs held back itself never tried to make one.
+	if _, plugin := pluginSource(c.cfg.URL); !plugin && !connected.Load() && !errors.Is(err, outbound.ErrSuppressed) {
+		if se := (*Error)(nil); errors.As(err, &se) && se.Kind == KindDown && se.cause != nil {
+			se.cause = errors.Join(se.cause, errUnreached)
+		}
+	}
 	if se := (*Error)(nil); secure.Load() && errors.As(err, &se) {
 		se.cause = errors.Join(se.cause, errOverTLS)
 	}

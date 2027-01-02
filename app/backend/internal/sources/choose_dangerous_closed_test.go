@@ -20,8 +20,8 @@ func TestDangerousFiles_ClosedWithRemovedDownloaderStayRefused(t *testing.T) {
 	failedDownload(t, f, a, h, "dangerous files: Dune.mkv.exe")
 	exec(t, f, `UPDATE downloads SET state = 'cleaned' WHERE release_id = ?`, a)
 	sr := &Searcher{Store: f.s}
-	if !sr.dangerousSeen(ctx).hashes[h] {
-		t.Fatal("hash of the closed dangerous download is not remembered")
+	if seen, err := sr.dangerousSeen(ctx); err != nil || !seen.hashes[h] {
+		t.Fatalf("hash of the closed dangerous download is not remembered: %v", err)
 	}
 	if _, err := sr.RemoveTurnedDown(ctx, 0, domain.System); err != nil {
 		t.Fatal(err)

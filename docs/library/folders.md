@@ -246,9 +246,11 @@ To import for one title, start from its page. **Import files by hand** is in the
 - For a show, only the season and episode are read from the file names. A file in the folder of another season, like `Season 2/Episode 3.mkv`, is not taken for season 1. From a season or an episode, only files of that season or episode are matched.
 - Started from a season or an episode with another Version chosen, the files go to that Version. Its name is shown when the title has several.
 - A file with no match stays in the list. Press **Change** and pick its episode.
-- Samples, trailers and other extras start unticked. When several files go to the same place, only the surest one is ticked, then the biggest. Ticking another one unticks it.
+- Samples, bonus videos and files in a folder of them, like `Extras`, start unticked. When several files go to the same place, only one starts ticked: the surest match, then the best quality, then the biggest. Ticking another one unticks it.
 
 A video without a file extension can be imported when its Matroska, WebM or MP4 header identifies a video track. For an episode with a scrambled file name, automatic import can use the release or folder name when there is a single video and the name identifies one episode.
+
+A watched folder leaves some videos for you to import by hand. One is a bonus video by its name: `trailer`, `trailers`, `teaser`, `featurette`, `featurettes`, `extra`, `extras`, `bonus`, `interview`, `deleted`, `behindthescenes` or `behind the scenes`, outside the names of the title and its episodes. **Import files by hand** notes it, and you can still pick it. A video that plays at least two thirds of the listed running time is not left for such a word. Specials (season 0) are not judged by these words, and neither is an episode that has no name and no running time of its own in the Library. A watched folder also leaves a clip too short to be the full video. That needs a known running time and **Check file sizes at import**; without them only clips under 15 seconds are left.
 
 Files are placed like automatic imports: a link when the file and the Library folder are on the same drive (no extra space used), otherwise a real copy. The original stays where it was.
 

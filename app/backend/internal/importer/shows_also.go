@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -29,6 +30,34 @@ type showJoin struct {
 	slots         map[int64]*showSlot
 	early, dryRun bool
 	by            domain.Actor
+}
+
+// ReplacesAnyway lists, on a pick by hand of a season pack, the Slots whose copy
+// the person was told it replaces, better ones too.
+const ReplacesAnyway = "replaces_anyway"
+
+// replacesAnyway says a person was told that this file replaces the copies of
+// these Slots, also better ones. Only the latest pick by hand of a Slot counts,
+// and only for a file at least as good as the Release's name says.
+func (im *Importer) replacesAnyway(ctx context.Context, d domain.Download, ids []int64, slots map[int64]*showSlot, name, relName string, rules mediafiles.PickRulesBody) bool {
+	_, file := mediafiles.StepOf(mediafiles.RemuxName(name, relName), rules)
+	_, said := mediafiles.StepOf(relName, rules)
+	if d.ReleaseID == nil || said < 0 || file >= 0 && mediafiles.RankStep(rules, file) < mediafiles.RankStep(rules, said) {
+		return false
+	}
+	for _, id := range ids {
+		if ss := slots[id]; ss == nil || ss.sl.FileID == nil {
+			continue // no copy to replace
+		}
+		last, _, err := im.Store.Events(ctx, database.EventFilter{Kinds: []string{"release_chosen_by_hand"}, SlotIDs: []int64{id}, Limit: 1})
+		if err != nil || len(last) == 0 || last[0].Data["release_id"] != float64(*d.ReleaseID) {
+			return false
+		}
+		if named, _ := last[0].Data[ReplacesAnyway].([]any); !slices.Contains(named, any(float64(id))) {
+			return false
+		}
+	}
+	return true
 }
 
 // mayJoin says other episodes may join this download: a person picked its
@@ -107,7 +136,7 @@ func joining(j showJoin, open map[int64]bool) []int64 {
 	sure, picked := false, map[string]bool{}
 	var more []int64
 	for _, st := range PlanEpisodes(j.cands, probe) {
-		if st.Method != "hardlink" || slices.ContainsFunc(st.Why, func(w string) bool { return strings.Contains(w, "(grabbed as ") }) {
+		if st.Method != "hardlink" || probe.holdRun(&st) || slices.ContainsFunc(st.Why, func(w string) bool { return strings.Contains(w, "(grabbed as ") }) {
 			continue
 		}
 		there := j.whole(st.SourceFile)

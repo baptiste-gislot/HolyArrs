@@ -446,7 +446,7 @@ func TestChoose_LossyAlbumOverLosslessNeedsForce(t *testing.T) {
 	}
 	exec(t, f.fixture, "UPDATE releases SET state = 'passed_over', matched_slot_ids = ? WHERE id = ?", "["+strings.Join(ids, ",")+"]", r.ID)
 	var nf *NeedsForceError
-	if _, err := sr.Choose(context.Background(), r.ID, 0, false, domain.System); !errors.As(err, &nf) || !strings.Contains(strings.Join(nf.Reasons, " "), "already has a copy as good") {
+	if _, err := sr.Choose(context.Background(), r.ID, 0, false, domain.System); !errors.As(err, &nf) || !strings.Contains(strings.Join(nf.Reasons, " "), "already has a better copy") {
 		t.Fatalf("picked over FLAC without force: %v", err)
 	}
 

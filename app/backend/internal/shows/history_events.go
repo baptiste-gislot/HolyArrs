@@ -13,6 +13,8 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
@@ -120,7 +122,13 @@ func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWrit
 			webserver.Fail(w, http.StatusBadRequest, "season must be a number")
 			return
 		}
-		rows, err := store.Read().QueryContext(r.Context(), "SELECT i.id, s.id FROM items i LEFT JOIN slots s ON s.item_id = i.id WHERE i.title_id = ? AND i.kind = 'episode' AND json_extract(i.numbers, '$.season') = ?", f.TitleID, n)
+		grouped, err := library.HasEpisodeGroup(r.Context(), store.Read(), f.TitleID)
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		args := append([]any{f.TitleID}, mediafiles.OrderSeasonArgs(grouped, n)...)
+		rows, err := store.Read().QueryContext(r.Context(), "SELECT i.id, s.id FROM items i LEFT JOIN slots s ON s.item_id = i.id WHERE i.title_id = ? AND i.kind = 'episode' AND "+mediafiles.OrderSeasonSQL(grouped, "i"), args...)
 		if err != nil {
 			webserver.Internal(w, "api", err)
 			return

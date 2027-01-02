@@ -16,8 +16,11 @@ import (
 // a removal from it. A row that is not busy and that no Slot still follows is
 // over, so it may start afresh when the same id comes back. A refused torrent
 // left to seed (removal_pending 3, removalAfterSeeding) is over too: sent
-// again, it starts afresh and updateReused drops that mark.
-const rowBusy = `state IN (` + activeStates + `) OR removal_pending IS NOT NULL AND removal_pending != 3`
+// again, it starts afresh and updateReused drops that mark. A season pack fetched
+// a few episodes at a time is never over while it is still there: taken for a new
+// send, its fetched files would be switched off, and an error would remove it.
+const rowBusy = `state IN (` + activeStates + `) OR removal_pending IS NOT NULL AND removal_pending != 3
+	OR state IN ('finished', 'seeding') AND COALESCE(json_array_length(pack_files), 0) > 0`
 
 // sendSkip lists the ids on a Downloader that belong to other Download rows, so
 // a send never takes them for this Release and Slot. A failed or vanished job

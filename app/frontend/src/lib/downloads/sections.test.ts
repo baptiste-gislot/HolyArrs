@@ -1,5 +1,6 @@
 import { barTone, facts, historyStatus, historyTotals, inHistory, matches, moving, showsReview, totals } from './sections.ts';
 import { describe, expect, it } from 'vitest';
+import { expand, groupRows } from './groups.ts';
 import type { DownloadRow } from '../core/types.ts';
 
 const row = (o: Partial<DownloadRow>): DownloadRow => ({
@@ -68,6 +69,13 @@ describe('header strip', () => {
 		expect(t).toEqual({ speed: 100, up: 0, left: 1000, eta: 10 });
 		expect(totals([row({ active: true, speed: 100, up_speed: 30, size: 1000, progress: 0.5 })]).up).toBe(30);
 		expect(totals([row({ size: 10 })]).eta).toBe(0);
+	});
+	it('counts each torrent of a joined row that is in the Queue', () => {
+		const torrent = (id: number, o: Partial<DownloadRow>) => row({ id, group: 'g', protocol: 'torrent', downloader_id: 1, size: 1000, progress: 0.5, active: true, speed: 100, ...o });
+		const sum = (b: Partial<DownloadRow>) => totals(expand(groupRows([torrent(1, {}), torrent(2, b)])).filter((r) => !inHistory(r)));
+		expect(sum({ phase: 'needs_a_decision', progress: 1, speed: 0 })).toEqual({ speed: 100, up: 0, left: 500, eta: 5 });
+		expect(sum({})).toEqual({ speed: 200, up: 0, left: 1000, eta: 5 });
+		expect(sum({ phase: 'failed' })).toEqual({ speed: 100, up: 0, left: 500, eta: 5 });
 	});
 
 });

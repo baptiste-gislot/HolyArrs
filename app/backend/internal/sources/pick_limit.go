@@ -408,9 +408,13 @@ func (s *Searcher) lookPastLimit(ctx context.Context, list []missingSlot, by dom
 }
 
 // lookPastPart does the same for a season or album about to be searched: by a
-// person, or by a queued search after the feed held its Slots again.
-func (s *Searcher) lookPastPart(ctx context.Context, partID, versionID int64, by domain.Actor) error {
+// person, or by a queued search after the feed held its Slots again. A non-nil
+// only keeps it to those Slots.
+func (s *Searcher) lookPastPart(ctx context.Context, partID, versionID int64, only map[int64]bool, by domain.Actor) error {
 	list, err := limitWaitsOf(ctx, s.Store.Read(), partID, versionID)
+	if only != nil {
+		list = slices.DeleteFunc(list, func(f missingSlot) bool { return !only[f.id] })
+	}
 	if err == nil && len(list) > 0 {
 		_, err = s.lookPastLimit(ctx, list, by)
 	}

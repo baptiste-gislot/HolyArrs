@@ -275,6 +275,7 @@ export interface LookupMovie extends Movie, ServerOwned {
 	ask?: AskBrief;
 	ask_4k?: AskBrief;
 	has_4k?: boolean;
+	other_name?: boolean; // put first because the typed words are another of its names
 	hidden?: boolean; // hidden from browsing; managers still find it to add it
 }
 

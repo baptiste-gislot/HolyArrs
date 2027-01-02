@@ -77,9 +77,10 @@ func (h *Handlers) openPage(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"url": "/api/v1/plugin-page-files/" + tok + "/" + p.File, "expires": until})
 }
 
-// Viewer is the person a page file is asked for.
+// Viewer is the person a page file is asked for. ID is left out for a plugin
+// that may not list people.
 type Viewer struct {
-	ID    int64 `json:"id"`
+	ID    int64 `json:"id,omitempty"`
 	Owner bool  `json:"owner"`
 }
 
@@ -110,10 +111,15 @@ func (h *Handlers) pageFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ask := map[string]any{"path": f}
-	// Who is looking, for a plugin that may know the people anyway. It comes
-	// from the sign-in behind the page's address, so a page can't make it up.
-	if who.UserID != 0 && h.Reg.granted(pl, "requests.users.read") {
-		ask["viewer"] = Viewer{ID: who.UserID, Owner: who.IsOwner()}
+	// Who is looking: whether it is the owner, and the id for a plugin that may
+	// know the people anyway. It comes from the sign-in behind the page's
+	// address, so a page can't make it up.
+	if who.UserID != 0 {
+		v := Viewer{Owner: who.IsOwner()}
+		if h.Reg.granted(pl, "requests.users.read") {
+			v.ID = who.UserID
+		}
+		ask["viewer"] = v
 	}
 	raw, err := h.Reg.Broker.Call(r.Context(), pl, Pages, "file", ask, 10*time.Second)
 	var a FeedAnswer

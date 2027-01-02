@@ -2,6 +2,7 @@ package sources
 
 import (
 	"context"
+	"log"
 	"slices"
 	"strings"
 	"time"
@@ -73,7 +74,13 @@ func (s *Searcher) shareDiscography(ctx context.Context, by domain.Actor, jobID 
 		}
 		f.taken = true
 		all := []found{f}
-		_, vs := s.judgeAlbum(ctx, set, all, false, false, rules)
+		_, vs, err := s.judgeAlbum(ctx, set, all, false, false, rules)
+		if err != nil {
+			if ctx.Err() == nil {
+				log.Printf("sources: release %d not shared with other albums, dangerous or turned-down list unread: %v", releaseID, err)
+			}
+			return // the lists are the same for every album
+		}
 		if !vs[0].Passed || vs[0].PolicyHold {
 			continue
 		}

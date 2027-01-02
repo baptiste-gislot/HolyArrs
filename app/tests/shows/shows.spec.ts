@@ -65,11 +65,9 @@ test('the owner finds a show and adds it with only the latest season kept', asyn
 	await expect(own.getByRole('status').filter({ hasText: 'Harbour Lights added' })).toBeVisible();
 	await expect(own).toHaveURL(/\/library\/\d+/);
 
-	// The show page: seasons and their switches; Search now is there (3.2).
+	// The show page: seasons and their switches; the hero button searches now (3.2).
 	await expect(own.getByRole('heading', { level: 1, name: /Harbour Lights/ })).toBeVisible();
-	await own.getByRole('button', { name: 'More actions', exact: true }).click();
-	await expect(own.getByRole('menuitem', { name: 'Search now', exact: true })).toBeVisible();
-	await own.keyboard.press('Escape');
+	await expect(own.getByTestId('hero-library').or(own.getByRole('button', { name: /of 4 episodes/ })).first()).toContainText('Search now');
 	// The Library tab lists all three seasons, each with its keep switch.
 	expect(await seasonCount(own)).toBe(3);
 	expect(await seasonKept(own, 'Specials')).toBe(false);
@@ -217,7 +215,10 @@ test('the owner approves from a phone: the show is added with those seasons and 
 	// Opened by its id: the phone Library only draws the cards near the screen.
 	const lanternId: number = await phone.evaluate(async () => ((await (await fetch('/api/v1/titles')).json()).titles as { id: number; name: string }[]).find((t) => t.name === 'Lantern Street')!.id);
 	await phone.goto(`/library/${lanternId}`);
+	// Who asked heads the More menu.
+	await phone.getByRole('button', { name: 'More actions', exact: true }).click();
 	await expect(phone.getByTestId('asked-by-line')).toContainText(/max/i);
+	await phone.keyboard.press('Escape');
 	expect(await seasonKept(phone, 'Season 1')).toBe(true);
 	expect(await seasonKept(phone, 'Season 2')).toBe(true);
 	expect(await seasonKept(phone, 'Season 3')).toBe(false);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { movieGridFixture } from '../helpers/movie-grid.ts';
 import { owner, signIn } from '../helpers/helpers.ts';
 
@@ -9,6 +9,9 @@ const movie = {
 };
 const show = { ...movie, id: 2, kind: 'show', name: 'Cedar Park', ids: { tmdb: '2' }, show: { seasons: [], episodes: 0, in_library: 0, missing: 0, downloading: 0, failed: 0 } };
 const titles = [movie, show, { ...movie, id: 3, name: 'Night Market', ids: {} }, { ...show, id: 4, name: 'Signal Hill', ids: {} }];
+
+// The page scrolls to the tabs, or as far down as a short page goes.
+const landed = (l: Locator) => l.evaluate((el) => el.getBoundingClientRect().top < 180 || window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
 
 test('account preference opens Library titles at management and keeps the filtered return link', async ({ page }) => {
 	test.setTimeout(120_000);
@@ -72,7 +75,7 @@ test('account preference opens Library titles at management and keeps the filter
 	expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/library?kind=movie&q=Amber');
 	await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByTestId('lib-pane')).toBeVisible();
-	await expect.poll(() => page.getByTestId('own-tabs').boundingBox().then((b) => b?.y)).toBeLessThan(180);
+	await expect.poll(() => landed(page.getByTestId('own-tabs'))).toBe(true);
 	await expect(page.locator('#hl')).toBeHidden();
 	await page.screenshot({ path: test.info().outputPath('library-opening.png') });
 	await page.getByRole('tab', { name: 'Overview', exact: true }).click();
@@ -98,10 +101,10 @@ test('account preference opens Library titles at management and keeps the filter
 		const section = page.getByTestId(title.id === 2 ? 'own-tabs' : 'title-library');
 		await expect(section).toBeVisible();
 		if (title.id === 2) await expect(section.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute('aria-selected', 'true');
-		await expect.poll(() => section.evaluate((el) => el.getBoundingClientRect().top < 180 || window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true);
+		await expect.poll(() => landed(section)).toBe(true);
 		await page.reload();
 		await expect(section).toBeVisible();
-		await expect.poll(() => section.evaluate((el) => el.getBoundingClientRect().top < 180 || window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true);
+		await expect.poll(() => landed(section)).toBe(true);
 	}
 	await page.goto('/settings/home-explore');
 	await preference.getByRole('radio', { name: 'Overview', exact: true }).click();
@@ -116,7 +119,7 @@ test('account preference opens Library titles at management and keeps the filter
 	await expect.poll(() => saved['title.open']).toBe('library');
 	await page.goto('/library/1');
 	await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute('aria-selected', 'true');
-	await expect.poll(() => page.getByTestId('own-tabs').boundingBox().then((b) => b?.y)).toBeLessThan(180);
+	await expect.poll(() => landed(page.getByTestId('own-tabs'))).toBe(true);
 	await page.getByRole('tab', { name: 'Overview', exact: true }).click();
 	await expect(page).toHaveURL(/tab=overview/);
 	await page.reload();

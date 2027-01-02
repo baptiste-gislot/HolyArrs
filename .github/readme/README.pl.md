@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> to jedna samodzielnie hostowana aplikacja do twoich seriali, filmów i muzyki.<br>Przeglądaj jak w aplikacji streamingowej, poproś o to, co chcesz, a resztą zajmie się ona sama.</p>
 
-<p align="center"><b>Około 16.1 MB do pobrania · około 93 MiB RAM-u w stanie bezczynności na świeżej instalacji · amd64, arm64, armv7</b><br><sub>Sześć aplikacji, które zastępuje, waży razem 685.0 MB.</sub></p>
+<p align="center"><b>Około 19.8 MB do pobrania · około 93 MiB RAM-u w stanie bezczynności na świeżej instalacji · amd64, arm64, armv7</b><br><sub>Sześć aplikacji, które zastępuje, waży razem 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Szybki start</a> · <a href="#why">Dlaczego</a> · <a href="#what-it-does">Co potrafi</a> · <a href="#moving">Przejście z innych aplikacji</a> · <a href="#manual">Instrukcja</a> · <a href="#help">Pomoc</a></p>
 
@@ -100,10 +100,10 @@ Więc ją zbudowałem.
 
 | Aplikacja | Pobieranie (amd64) | RAM w bezczynności | Gotowa w |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr i Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr i Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Około 43 razy mniejsza, 8.5 raza mniej RAM i gotowa w pół sekundy. Rozmiar pobierania według Docker Hub (image'e z linuxserver.io, amd64), zmierzony 2026-11-13. RAM i uruchomienie zmierzone 2026-12-06 na świeżych instalacjach, HolyArrs 1.3.28.</sub>
+<sub>Około 35 razy mniejsza, 8.5 raza mniej RAM i gotowa w pół sekundy. Rozmiar pobierania według Docker Hub (image'e z linuxserver.io, amd64), zmierzony 2027-01-01. RAM i uruchomienie zmierzone 2026-12-06 na świeżych instalacjach, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Ktoś prosi o tytuł. HolyArrs przeszukuje twoje indeksery, wybiera najlepszy re
 | 🔌 **API dla starych aplikacji** | Seerr, Prowlarr, Bazarr, Unpackerr i Homepage dalej działają, gdy to włączysz. |
 | 🗝️ **Bez kluczy API** | Tytuły, grafiki i listy przebojów pochodzą z serwera metadanych HolyArrs. Działają też twoje własne klucze lub serwer. |
 | 🔒 **Zaszyfrowane klucze** | Zapisane hasła i klucze są zablokowane kluczem głównym, który leży w twoim folderze konfiguracji. |
-| 🪶 **Malutka** | Image o rozmiarze około 16.1 MB, w którym nie ma nic poza HolyArrs. |
+| 🪶 **Malutka** | Image o rozmiarze około 19.8 MB, w którym nie ma nic poza HolyArrs. |
 
 <details>
 <summary><b>Zobacz wszystkie strony w ruchu</b></summary>

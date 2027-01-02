@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 )
 
 // movieExtraIn is MovieExtra for a video in a movie folder. A file there
@@ -79,17 +79,10 @@ func extraName(base string) bool {
 		case "", "the", "a", "an":
 			continue
 		}
-		if w == "extra" && hasReleaseDetails(stem) {
+		if w == "extra" && importer.HasReleaseDetails(stem) {
 			continue
 		}
 		return true
 	}
 	return false
-}
-
-// hasReleaseDetails says a name gives a source and a resolution or codec, as
-// in "Heat (1995) [Bluray-1080p]" or "heat.1995.dvdrip.xvid".
-func hasReleaseDetails(name string) bool {
-	p := releasename.Parse(name, releasename.Hints{})
-	return p.Source.Value != "" && (p.Resolution.Value != 0 || p.Codec.Value != "")
 }

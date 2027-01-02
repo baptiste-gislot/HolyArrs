@@ -105,10 +105,11 @@ test('the health page shows state, last answer and calls over time', async () =>
 	await expect(page.getByTestId('last-success')).not.toHaveText('Never');
 	await expect(page.getByTestId('last-result')).toBeVisible();
 	await expect(page.getByText('Nothing picked yet')).toBeVisible();
-	// Every save tests the Source again: added, wrong key saved, Test pressed, right key saved.
-	await expect(page.getByTestId('call')).toHaveCount(4);
-	await expect(page.getByTestId('call').first()).toContainText('Answered');
-	await expect(page.getByTestId('call').nth(1)).toContainText('Login refused');
+	// Every save tests the Source again: added, wrong key saved, Test pressed, right key saved. The app may read what it can do in between.
+	const tests = page.getByTestId('call').filter({ has: page.getByRole('cell', { name: 'Test', exact: true }) });
+	await expect(tests).toHaveCount(4);
+	await expect(tests.first()).toContainText('Answered');
+	await expect(tests.nth(1)).toContainText('Login refused');
 	await page.getByRole('link', { name: 'Indexers' }).first().click();
 	const row2 = page.getByTestId('source').filter({ hasText: 'Lab feed' });
 	await row2.hover(); // buttons show on hover

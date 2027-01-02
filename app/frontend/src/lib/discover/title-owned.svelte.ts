@@ -118,6 +118,9 @@ export function createOwnedTitle() {
 			if (goneFiles.length) return { kind: 'missing', label: t('mediafiles.state.missingFile'), gone: true, guarded: goneFiles.every((x) => x.file?.Protected) };
 			// A new copy is looked for in place of a file that is gone.
 			const trying = ownFiles.find((x) => x.state === 'searching' || x.state === 'chosen');
+			// A movie that is not out yet says so, not "Not downloaded yet".
+			const unout = o.slots?.length && o.slots.every((x) => x.state === 'not_out_yet') ? o.slots[0] : undefined;
+			if (unout && !trying) return { kind: 'missing', label: serverWords(unout.state_label) };
 			// A found release that waits (a delay, an indexer's pick limit) says why.
 			const held = (o.slots ?? []).find((x) => x.state === 'held' && x.reason);
 			return { kind: 'missing', label: trying ? serverWords(trying.state_label) : t('discover.titleOwned.notDownloaded'), reason: held ? serverWords(held.reason) : undefined };

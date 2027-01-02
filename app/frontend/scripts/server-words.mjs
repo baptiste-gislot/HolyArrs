@@ -90,6 +90,8 @@ const handLines = { 'Because you have {name}': 'suggest',
 	// sources pick_limit.go: why a Release waits.
 	'Indexer {name} is at its pick limit: {n} of {limit} in the last {window}': 'sources',
 	"waiting for an indexer's pick limit; asking the other indexers too": 'sources',
+	// sources choose_anyway.go: what choosing a season pack anyway replaces, and what it leaves.
+	'choosing it replaces {episodes}, also better copies': 'sources', '{episodes} has a protected copy and stays': 'sources', '{episodes} have a protected copy and stay': 'sources',
 	// sources settle.go: a Slot whose Release waits out a delay.
 	'holding {name}': 'sources',
 	// health.go, clear_waiting.go, downloader_kinds.go, save_folder.go, ip_check.go, plugin_check.go and states.go: check messages put together from a name or a count.

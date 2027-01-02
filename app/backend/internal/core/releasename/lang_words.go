@@ -64,3 +64,6 @@ func isLangWord(t string) bool {
 	_, b := moreLangWords[t]
 	return a || b
 }
+
+// IsLangWord says a word is one a Release name gives a language by.
+func IsLangWord(w string) bool { return isLangWord(w) }

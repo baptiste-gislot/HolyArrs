@@ -476,6 +476,10 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 			}
 		}
 	}
+	orderKeep := map[int]bool{}
+	if sh.Grouped {
+		orderKeep = orderSwitches(eps, match, parts, futureCut(t, choice, now))
+	}
 	for _, e := range eps {
 		key := [2]int{e.Season, e.Number}
 		p, err := ensurePart(e.Season)
@@ -509,7 +513,7 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 		if it := match[key]; it != nil {
 			if sh.AltStale {
 				altS, altE = it.Numbers.AltSeason, it.Numbers.AltEpisode
-				if t.EpisodeGroupID != nil && *t.EpisodeGroupID != "" {
+				if t.FollowsOrder() {
 					absolute = it.Numbers.Absolute // the order's own count stays too
 				}
 			}
@@ -539,11 +543,20 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 		}
 		season, number := e.Season, e.Number
 		keep := p.KeepUpToDate
+		wake := false
+		if on, ok := orderKeep[e.AltSeason]; ok && altS != nil {
+			keep, wake = on, on && !p.KeepUpToDate
+		}
 		if choice == library.SeasonsPilot || (choice == "" && t.SeasonChoice != nil && *t.SeasonChoice == library.SeasonsPilot) {
 			keep = t.KeepUpToDate && season == 1 && number == 1
 		}
 		if cut := futureCut(t, choice, now); cut != nil && e.AirDate != nil && !e.AirDate.After(*cut) {
 			keep = false // future: only episodes still to air
+		}
+		if keep && wake {
+			if err := wakeSeasonTx(tx, p, items, now, by); err != nil {
+				return out, err
+			}
 		}
 		it := &mediafiles.Item{TitleID: t.ID, PartID: &p.ID, Kind: "episode", Numbers: mediafiles.Numbers{Season: &season, Episode: &number, Absolute: absolute, AltSeason: altS, AltEpisode: altE},
 			Name: name, AirDate: e.AirDate, AirDay: day, AirTimed: e.Timed && e.AirDate != nil, Runtime: runtime, KeepUpToDate: keep, SourceIDs: map[string]string{}, Still: e.Still}
@@ -622,6 +635,41 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 	}
 	out.Opened, out.Closed, err = episodeGatesTx(ctx, tx, t.ID, wait, now, by)
 	return out, err
+}
+
+// orderSwitches is the Keep up to date switch of each season of the chosen
+// episode order that has an episode already: on when one of them is kept in a
+// stored season that is on, as the show page shows it. Episodes from before
+// cut are off because only later ones were asked for, so they do not count.
+func orderSwitches(eps []metadata.Episode, match map[[2]int]*mediafiles.Item, parts []mediafiles.Part, cut *time.Time) map[int]bool {
+	on := map[int64]bool{}
+	for _, p := range parts {
+		on[p.ID] = p.KeepUpToDate
+	}
+	out := map[int]bool{}
+	for _, e := range eps {
+		it := match[[2]int{e.Season, e.Number}]
+		if it == nil || e.AltSeason <= 0 || cut != nil && e.AirDate != nil && !e.AirDate.After(*cut) {
+			continue
+		}
+		out[e.AltSeason] = out[e.AltSeason] || it.KeepUpToDate && it.PartID != nil && on[*it.PartID]
+	}
+	return out
+}
+
+// wakeSeasonTx turns on a stored season for a new episode that is kept.
+// Ticks left in it from before are cleared, so only the new episode is kept.
+func wakeSeasonTx(tx *sql.Tx, p *mediafiles.Part, items []mediafiles.Item, now time.Time, by domain.Actor) error {
+	for i := range items {
+		if it := &items[i]; it.KeepUpToDate && it.PartID != nil && *it.PartID == p.ID {
+			it.KeepUpToDate = false
+			if _, err := tx.Exec("UPDATE items SET keep_up_to_date = 0, updated_at = ?, updated_by = ? WHERE id = ?", database.FormatTime(now), library.ActorText(by), it.ID); err != nil {
+				return err
+			}
+		}
+	}
+	p.KeepUpToDate = true
+	return database.Update(tx, "parts", p, by)
 }
 
 // episodeGatesTx moves a show's episode Slots across the air-date gate:

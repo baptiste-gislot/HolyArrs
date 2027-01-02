@@ -19,7 +19,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import HeroMotion from '#lib/ui/HeroMotion.svelte';
 	import TrailerPlayer from '#lib/ui/TrailerPlayer.svelte';
-	import { BrowseTile, peopleSort, takePrefetched } from '#lib/discover/index.ts';
+	import { BrowseTile, keepPlace, peopleSort, takePrefetched } from '#lib/discover/index.ts';
 	import { detailPath } from '#lib/metadata/index.ts';
 	import type { AskLimit } from '#lib/requests/index.ts';
 	import { paintWindow, sampleCover, tintOf, unpaintWindow } from '#lib/music/index.ts';
@@ -35,6 +35,7 @@
 	import { HERO_DELAY } from '#lib/core/trailer/trailer.ts';
 	import { fromHandoff, openTheater } from '#lib/core/trailer/theater.svelte.ts';
 	const id = page.params.id ?? '';
+	keepPlace();
 	const SORT_KEY = 'holyarrs.people.sort';
 	const savedSort = peopleSort;
 	let role = $state<PersonRole>('all');

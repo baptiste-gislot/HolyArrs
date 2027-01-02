@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> ass eng eenzeg App um eegene Server fir deng Serien, Filmer a Musek.<br>Blieder duerch d'Titele wéi an enger Streaming-App, fro un, wat s de wëlls, an de Rescht mécht HolyArrs.</p>
 
-<p align="center"><b>Ongeféier 16.1 MB fir erofzelueden · ongeféier 93 MiB RAM ouni Aktivitéit no enger neier Installatioun · amd64, arm64, armv7</b><br><sub>Bei deene sechs Appen, déi et ersetzt, sinn et zesumme 685.0 MB.</sub></p>
+<p align="center"><b>Ongeféier 19.8 MB fir erofzelueden · ongeféier 93 MiB RAM ouni Aktivitéit no enger neier Installatioun · amd64, arm64, armv7</b><br><sub>Bei deene sechs Appen, déi et ersetzt, sinn et zesumme 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Séier starten</a> · <a href="#why">Firwat</a> · <a href="#what-it-does">Wat et kann</a> · <a href="#moving">Vun aneren Appe wiesselen</a> · <a href="#manual">D'Handbuch</a> · <a href="#help">Hëllef</a></p>
 
@@ -101,10 +101,10 @@ Also hunn ech se gebaut.
 
 | App | Download (amd64) | RAM ouni Aktivitéit | Prett no |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr an Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr an Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Ongeféier 43 Mol méi kleng, 8.5 Mol manner RAM, a prett an enger hallwer Sekonn. Gréisst vum Download esou, wéi se op Docker Hub steet (Images vu linuxserver.io, amd64), 2026-11-13 gemooss. RAM a Startzäit 2026-12-06 no neien Installatioune gemooss, HolyArrs 1.3.28.</sub>
+<sub>Ongeféier 35 Mol méi kleng, 8.5 Mol manner RAM, a prett an enger hallwer Sekonn. Gréisst vum Download esou, wéi se op Docker Hub steet (Images vu linuxserver.io, amd64), 2027-01-01 gemooss. RAM a Startzäit 2026-12-06 no neien Installatioune gemooss, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Iergendee freet en Titel un. HolyArrs duerchsicht deng Indexeren, wielt mat deng
 | 🔌 **API vun den alen Appen** | Seerr, Prowlarr, Bazarr, Unpackerr an Homepage funktionéiere weider, soubal s de dës API aktivéiers. |
 | 🗝️ **Keng API-Schlësselen néideg** | Titelen, Biller an Hitparade komme vum HolyArrs-Metadateserver. Deng eege Schlësselen oder däin eegene Server funktionéieren och. |
 | 🔒 **Verschlësselt gespäichert** | Gespäichert Passwierder a Schlëssele si mat engem Haaptschlëssel ofgeséchert, deen an dengem Config-Dossier läit. |
-| 🪶 **Kleng** | En Image vun ongeféier 16.1 MB mat näischt wéi HolyArrs dran. |
+| 🪶 **Kleng** | En Image vun ongeféier 19.8 MB mat näischt wéi HolyArrs dran. |
 
 <details>
 <summary><b>Kuck all Säit a Beweegung</b></summary>

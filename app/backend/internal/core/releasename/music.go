@@ -243,6 +243,7 @@ func parseMusic(name string, h Hints) Result {
 	// are dropped first so they cannot hide one.
 	s = musicTrimEnd(dropFormatRunes(s))
 	sawExe := false
+	media := false // the extension after this one is a music or video one
 	for {
 		i := strings.LastIndexByte(s, '.')
 		if i < 0 {
@@ -250,7 +251,10 @@ func parseMusic(name string, h Hints) Result {
 		}
 		ext := strings.ToLower(s[i+1:])
 		f, audio := musicFormats[ext]
+		site := media && ext == "com" // a site's address (#3571)
+		media = audio || videoExt[ext]
 		switch {
+		case site:
 		case exeExt[ext]:
 			sawExe = true
 		case videoExt[ext]:

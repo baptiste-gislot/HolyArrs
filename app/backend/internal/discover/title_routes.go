@@ -7,6 +7,7 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -255,6 +256,8 @@ type LookupView struct {
 	LineAsks map[string]*requests.AskBrief `json:"line_asks,omitempty"`
 	// Hidden: hidden from browsing; managers still find it here to add it.
 	Hidden bool `json:"hidden,omitempty"`
+	// OtherName: put first because the typed words are another of its names.
+	OtherName bool `json:"other_name,omitempty"`
 }
 
 // lookupTitles finds movies to add by name, "tmdb:<id>" or "imdb:<tt id>".
@@ -267,7 +270,7 @@ func (h *TitleHandlers) lookupTitles(w http.ResponseWriter, r *http.Request) {
 	if h.KidLimited(w, r) {
 		return
 	}
-	var ms []metadata.Movie
+	var ms, lifted []metadata.Movie
 	kind, id, byID := mediafiles.IDTerm(term)
 	switch {
 	case byID && kind != "tmdb" && kind != "imdb":
@@ -290,6 +293,13 @@ func (h *TitleHandlers) lookupTitles(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ms = WithYearMovies(ctx, h.Metadata.Search, term, year, ms)
+		if year == 0 {
+			short, cancel := context.WithTimeout(ctx, aliasWait)
+			var n int
+			ms, n = WithAliasFirst(short, h.Metadata.Movie, term, ms)
+			lifted = ms[:n]
+			cancel()
+		}
 	}
 	out := []LookupView{}
 	db := h.Store.Read()
@@ -301,6 +311,7 @@ func (h *TitleHandlers) lookupTitles(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			v.Hidden = hidden
+			v.OtherName = slices.ContainsFunc(lifted, func(l metadata.Movie) bool { return l.IDs["tmdb"] == id })
 			var err error
 			if v.TitleID, err = library.TitleByTMDB(r.Context(), db, id); err != nil {
 				webserver.Internal(w, "api", err)

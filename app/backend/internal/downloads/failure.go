@@ -105,10 +105,10 @@ func (m *Manager) Discard(ctx context.Context, downloadID int64) error {
 	if ok, err := mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID, d.SlotIDs); err != nil || !ok {
 		return err
 	}
-	if dr.Protocol == "torrent" {
+	e, left, err := m.engineToRemove(ctx, dr, &d, false) // asked once: left there or not
+	if dr.Protocol == "torrent" && left == "" {
 		return m.seedThenRemove(ctx, dr, d)
 	}
-	e, _, err := m.engineToRemove(ctx, dr, &d)
 	if e == nil {
 		return err
 	}
@@ -258,6 +258,8 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 			if err := hideItem(tx, d.DownloaderID, d.ExternalID, database.FormatTime(cleanNow)); err != nil {
 				return err
 			}
+		} else if err := showItemEverywhere(ctx, tx, d.DownloaderID, d.ExternalID, gone); err != nil { // no longer one left there
+			return err
 		}
 		if err := settleRemovalTx(tx, d.ID, c, gone, later); err != nil {
 			return err
@@ -318,7 +320,8 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 			}
 			moved = append(moved, sid)
 		}
-		return nil
+		// A finished one with nothing left to import or fetch keeps its Release.
+		return pickAgainTx(tx, next.ReleaseID, !c.TurnDown && (!finishedState(cur) || len(rest) > 0 || packStillOpen(ctx, m.Store.Read(), d)), by)
 	})
 	if err != nil {
 		return "", err
@@ -370,7 +373,7 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 // refused it outright (see removalRefused).
 // It returns that refusal, or why the job stays there, in words, or "".
 func (m *Manager) removeFromClient(ctx context.Context, dr domain.Downloader, id int64, next *domain.Download, deleteFiles bool) string {
-	e, left, err := m.engineToRemove(ctx, dr, next)
+	e, left, err := m.engineToRemove(ctx, dr, next, true)
 	if e != nil {
 		err = e.Remove(ctx, next.ExternalID, deleteFiles)
 	}
@@ -557,7 +560,7 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 			}
 			moved = append(moved, sid)
 		}
-		return nil
+		return pickAgainTx(tx, next.ReleaseID, !replace || stalled, by) // a person can pick it again
 	})
 	if err != nil {
 		return false
@@ -589,7 +592,7 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 		m.event(ctx, &next, "download_changed", "Left in "+dr.Name+" to keep seeding (Remove stalled and dead torrents is off)")
 	}
 	if next.State == "failed" && st.removeFailed && !leave {
-		if e, _, _ := m.engineToRemove(ctx, dr, &next); e != nil {
+		if e, _, _ := m.engineToRemove(ctx, dr, &next, false); e != nil {
 			// Keep the files when a torrent client itself reported the failure, so the user can look at them.
 			// Usenet failures leave broken chunks in the client's incomplete folder once the history entry is removed.
 			// A stall keeps them too: the download may only have paused.

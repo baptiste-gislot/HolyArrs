@@ -114,14 +114,13 @@ test('the owner finds an artist and adds it from Search', async () => {
 	await expect(own.getByRole('heading', { level: 1, name: 'Tin Lanterns' })).toBeVisible();
 	await artistLibraryPage(own, 'Tin Lanterns');
 	await expect(own.getByRole('heading', { level: 1, name: 'Tin Lanterns' })).toBeVisible();
-	await expect(own.getByTestId('status-card')).toContainText('tracks', slow);
 	// Overview has no album list below it and the same More menu as a movie: the albums show once, in the Library tab.
 	await expect(own.getByTestId('album')).toHaveCount(0);
 	await expect(own.getByRole('button', { name: 'More actions', exact: true })).toHaveCount(1);
-	// The hero's In Library button opens the Library tab (the last copy is the one under the artist's name).
-	await own.getByTestId('hero-library').last().click();
-	await expect(own.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' })).toHaveAttribute('aria-selected', 'true');
+	// The albums are in the Library tab (the hero button gets the missing ones now).
+	await libraryTab(own);
 	const lib = own.getByTestId('artist-library');
+	await expect(own.getByTestId('status-card')).toContainText('tracks', slow);
 	await expect(lib.getByRole('button', { name: 'Get all missing' })).toBeVisible(slow);
 	const albums = own.getByTestId('album');
 	await expect(albums).toHaveCount(3, slow);
@@ -129,10 +128,10 @@ test('the owner finds an artist and adds it from Search', async () => {
 	await expect(albums.filter({ hasText: 'Paper Boats' })).toContainText('2099');
 	await expect(albums.filter({ hasText: 'Paper Boats' }).getByTestId('album-state')).toHaveText('Not out yet', slow);
 	await expect(albums.filter({ hasText: 'Night Ferry' }).getByTestId('album-state')).toHaveText('Missing', slow);
-	await expect(albums.filter({ hasText: 'Night Ferry' }).getByTestId('album-count')).toHaveText('0 / 2');
+	await expect(albums.filter({ hasText: 'Night Ferry' })).toContainText('0 / 2');
 	await expect(lib.getByRole('button', { name: 'Keep Night Ferry up to date' })).toHaveAttribute('aria-pressed', 'true');
 	// The live album is left out by the album kinds.
-	await lib.getByRole('button', { name: /^Not included/ }).click();
+	await lib.getByRole('button', { name: /^Skipped/ }).click();
 	await expect(albums).toHaveCount(1);
 	await expect(albums.first()).toContainText('Live at the Pier');
 	await expect(lib.getByText(/^Live\s*1$/)).toBeVisible();
@@ -165,7 +164,7 @@ test('the owner finds an artist and adds it from Search', async () => {
 	await kinds.getByRole('button', { name: 'Cancel' }).click();
 	await expect(kinds).toBeHidden();
 	// The title's History is its own tab.
-	await expect(lib.getByRole('switch', { name: /^Keep up to date/ })).toBeVisible();
+	await expect(lib.getByRole('radiogroup', { name: 'Upgrade copies' })).toBeVisible();
 	for (const b of [/^Refresh details/, /^Delete artist/]) await expect(lib.getByRole('button', { name: b })).toBeVisible();
 	await expect(lib.getByTestId('quality-row')).toBeVisible();
 	await own.getByTestId('artist-tabs').getByRole('tab', { name: 'History' }).click();
@@ -173,7 +172,8 @@ test('the owner finds an artist and adds it from Search', async () => {
 });
 
 test('the album page lists tracks and Pressings, and the owner picks another Pressing', async () => {
-	// An album row opens to its tracks and a link to its album page.
+	// An album row opens to its tracks and a link to its album page (the last test left History open).
+	await libraryTab(own);
 	const row = own.getByTestId('album').filter({ hasText: 'Harbour Songs' });
 	await row.getByRole('button', { expanded: false }).click();
 	await row.getByRole('link', { name: 'Open the album page of Harbour Songs' }).click();
@@ -184,6 +184,8 @@ test('the album page lists tracks and Pressings, and the owner picks another Pre
 	await expect(own.getByTestId('track').first()).toContainText('Song 1.1');
 	await expect(own.getByTestId('track').first()).toContainText('3:00');
 	await expect(own.getByTestId('track-state').first()).toHaveText('Missing');
+	// The edition is on the album's Settings tab.
+	await own.getByRole('tab', { name: 'Settings', exact: true }).click();
 	await expect(own.getByTestId('chosen-pressing')).toContainText('Digital Media · 3 tracks');
 	await expect(own.getByTestId('chosen-pressing')).toContainText('By the rule');
 	await axe(own, 'album page');
@@ -191,11 +193,12 @@ test('the album page lists tracks and Pressings, and the owner picks another Pre
 	await own.getByRole('menuitemradio', { name: 'Harbour Songs (deluxe) · 2019 · GB · CD · 4 tracks' }).or(own.getByRole('menuitem', { name: 'Harbour Songs (deluxe) · 2019 · GB · CD · 4 tracks' })).click();
 	await own.getByRole('dialog', { name: 'Follow this edition?' }).getByRole('button', { name: 'Use this edition' }).click();
 	await expect(own.getByRole('status')).toContainText('Pressing changed');
-	await expect(own.getByTestId('track')).toHaveCount(4);
 	await expect(own.getByTestId('chosen-pressing')).toContainText('By hand');
+	await own.getByRole('tab', { name: 'Library', exact: true }).click();
+	await expect(own.getByTestId('track')).toHaveCount(4);
 	await own.getByRole('link', { name: 'Tin Lanterns', exact: true }).first().click();
 	const lib = await libraryTab(own);
-	await expect(lib.getByTestId('album').filter({ hasText: 'Harbour Songs' }).getByTestId('album-count')).toContainText('/ 4');
+	await expect(lib.getByTestId('album').filter({ hasText: 'Harbour Songs' })).toContainText('/ 4');
 });
 
 test('the owner keeps a second edition as its own album, checks it on a phone, then deletes it (#737)', async ({ browser }) => {
@@ -203,6 +206,7 @@ test('the owner keeps a second edition as its own album, checks it on a phone, t
 	const row = lib.getByTestId('album').filter({ hasText: 'Harbour Songs' });
 	await row.getByRole('button', { expanded: false }).click();
 	await row.getByRole('link', { name: 'Open the album page of Harbour Songs' }).click();
+	await own.getByRole('tab', { name: 'Settings', exact: true }).click();
 	await expect(own.getByTestId('chosen-pressing')).toContainText('deluxe');
 	await own.getByTestId('chosen-pressing').getByRole('button', { name: 'Edition' }).click();
 	await own.getByRole('menuitemradio', { name: /XW · Digital Media · 3 tracks/ }).or(own.getByRole('menuitem', { name: /XW · Digital Media · 3 tracks/ })).click();
@@ -212,8 +216,10 @@ test('the owner keeps a second edition as its own album, checks it on a phone, t
 	await expect(own.getByRole('status')).toContainText('Edition kept as its own album');
 	// The kept edition is its own album page: its own name, three tracks, its edition fixed.
 	await expect(own.getByRole('heading', { level: 1, name: 'Harbour Songs (2019 XW Digital Media)' })).toBeVisible(slow);
+	await own.getByRole('tab', { name: 'Library', exact: true }).click();
 	await expect(own.getByTestId('track')).toHaveCount(3);
 	await expect(own.getByTestId('track-state').first()).toHaveText('Missing');
+	await own.getByRole('tab', { name: 'Settings', exact: true }).click();
 	await expect(own.getByTestId('kept-edition')).toContainText('Kept as its own album');
 	await expect(own.getByTestId('chosen-pressing')).toHaveCount(0);
 	await axe(own, 'kept edition page');
@@ -222,6 +228,7 @@ test('the owner keeps a second edition as its own album, checks it on a phone, t
 	const phone = await fresh(browser, 390);
 	await signIn(phone, owner());
 	await phone.goto(editionURL);
+	await phone.getByRole('tab', { name: 'Settings', exact: true }).click();
 	await expect(phone.getByTestId('kept-edition')).toContainText('Kept as its own album');
 	await noSidewaysScroll(phone);
 	await phone.context().close();
@@ -229,7 +236,7 @@ test('the owner keeps a second edition as its own album, checks it on a phone, t
 	await own.getByRole('link', { name: 'Tin Lanterns', exact: true }).first().click();
 	const lib2 = await libraryTab(own);
 	await expect(lib2.getByTestId('album').filter({ hasText: 'Harbour Songs' })).toHaveCount(2);
-	await expect(lib2.getByTestId('album').filter({ hasText: 'Harbour Songs (2019 XW Digital Media)' }).getByTestId('album-count')).toContainText('/ 3');
+	await expect(lib2.getByTestId('album').filter({ hasText: 'Harbour Songs (2019 XW Digital Media)' })).toContainText('/ 3');
 	// Deleting the kept edition (no files) removes it; the album stays.
 	await own.goto(editionURL);
 	await titleAction(own, 'More actions', 'Delete album');
@@ -369,14 +376,14 @@ test('the owner approves from a phone: the artist is added with that single and 
 
 	// History names who asked and who approved (each row shows the person and the step).
 	await own.goto('/downloads/history');
-	await expect(own.getByTestId('history-row').filter({ hasText: 'Moss Choir' }).filter({ hasText: /ivy[\s\S]*Asked/ }).first()).toBeVisible();
-	await expect(own.getByTestId('history-row').filter({ hasText: 'Moss Choir' }).filter({ hasText: /luis[\s\S]*Approved/ }).first()).toBeVisible();
+	await expect(own.getByTestId('history-row').filter({ hasText: 'Moss Choir' }).filter({ hasText: /Asked[\s\S]*ivy/ }).first()).toBeVisible();
+	await expect(own.getByTestId('history-row').filter({ hasText: 'Moss Choir' }).filter({ hasText: /approved[\s\S]*luis/i }).first()).toBeVisible();
 
 	// ivy is told (no inbox card on Requests; the news is on her card); members see no switches on the artist page.
 	expect(((await (await ivy.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.map((m) => m.text)).toContainEqual(expect.stringContaining('Moss Choir, Fern Hymns was approved by luis'));
 	await ivy.goto('/requests');
 	const mine = ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' });
-	await expect(mine.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
+	await expect(mine.getByTestId('ask-state')).toHaveText('Requested · looking for a copy');
 	// Members read who decided by display name only; setup filled luis's from the sign-in name.
 	await expect(mine.getByTestId('decided-by')).toContainText('Approved by luis');
 	await ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' }).getByRole('link', { name: /Moss Choir/ }).click();
@@ -385,7 +392,8 @@ test('the owner approves from a phone: the artist is added with that single and 
 	await expect(ivy.getByTestId('album')).toHaveCount(0);
 	await expect(ivy.getByRole('checkbox')).toHaveCount(0);
 	await expect(ivy.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
-	await expect(ivy.getByTestId('artist-tabs')).toHaveCount(0);
+	// Members get Overview and Library; History and Settings are for managers (#2464).
+	await expect(ivy.getByTestId('artist-tabs').getByRole('tab')).toHaveText(['Overview', 'Library']);
 	await expect(ivy.getByTestId('kinds-row')).toHaveCount(0);
 	await expect(ivy.getByRole('button', { name: 'More actions' })).toHaveCount(0);
 	await expect(ivy.getByTestId('ask-albums').first()).toBeVisible();
@@ -420,12 +428,11 @@ test('an edited ready-made music set says what it picks', async () => {
 			const cut = await row.getByRole('radio').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
 			expect(cut, `cut off at ${width}`).toEqual([]);
 		}
-		await expect(own.getByText('Lossless first, edited', { exact: true })).toBeVisible();
 	} finally {
 		await own.setViewportSize(size);
 		expect((await call('PUT', `/pick-rules/${id}`, { name: set.name, kinds: set.kinds, body: set.body })).ok()).toBe(true);
 	}
 	await own.goto(url);
 	await settingsTab(own);
-	await expect(row.locator('small')).toHaveText('FLAC, MP3 320 until found', slow);
+	await expect(row.locator('small')).toHaveText('FLAC first, then MP3 320', slow);
 });

@@ -324,6 +324,9 @@ func TestFourKCopyTakesLowerStepPackByHand(t *testing.T) {
 	sr := &Searcher{Store: f.s}
 	runKind(t, f.fixture, sr, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: f.parts[1]}, map[string]any{"version_id": f.verID, "choose": false, "by_hand": true})
 	pack := relByName(t, f.fixture, name)
+	if hasCode(pack, "match.replaces_too") {
+		t.Errorf("no copy is there, and the row says one is replaced: %v", pack.Verdict["reasons"])
+	}
 	var nf *NeedsForceError
 	if _, err := sr.Choose(context.Background(), pack.ID, 0, false, domain.System); !errors.As(err, &nf) || !strings.Contains(strings.Join(nf.Reasons, "; "), leftToOther) {
 		t.Fatalf("without force: %v", err)

@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -543,6 +544,8 @@ type MissingTitle struct {
 	Count int    `json:"count"`
 	// Year tells same-named titles apart in the filter; 0 when unknown.
 	Year int `json:"year,omitempty"`
+	// Languages are the ones it misses, so the filter can keep to one.
+	Languages []string `json:"languages,omitempty"`
 }
 
 // MissingTitles lists by name the movies and shows missing a wanted subtitle,
@@ -552,7 +555,7 @@ func MissingTitles(ctx context.Context, db database.Lister) ([]MissingTitle, err
 }
 
 func MissingTitlesFor(ctx context.Context, db database.Lister, selection mediafiles.TitleSelection) ([]MissingTitle, error) {
-	rows, err := db.QueryContext(ctx, "SELECT t.id, t.name, t.kind, count(*), COALESCE(t.year, 0)"+missingTitlesFrom(selection)+" GROUP BY t.id ORDER BY t.sort_name, t.id", selection.Args()...)
+	rows, err := db.QueryContext(ctx, "SELECT t.id, t.name, t.kind, count(*), COALESCE(t.year, 0), group_concat(DISTINCT s.language)"+missingTitlesFrom(selection)+" GROUP BY t.id ORDER BY t.sort_name, t.id", selection.Args()...)
 	if err != nil {
 		return nil, err
 	}
@@ -560,9 +563,11 @@ func MissingTitlesFor(ctx context.Context, db database.Lister, selection mediafi
 	out := []MissingTitle{}
 	for rows.Next() {
 		var m MissingTitle
-		if err := rows.Scan(&m.ID, &m.Name, &m.Kind, &m.Count, &m.Year); err != nil {
+		var languages string
+		if err := rows.Scan(&m.ID, &m.Name, &m.Kind, &m.Count, &m.Year, &languages); err != nil {
 			return nil, err
 		}
+		m.Languages = strings.Split(languages, ",")
 		out = append(out, m)
 	}
 	return out, rows.Err()

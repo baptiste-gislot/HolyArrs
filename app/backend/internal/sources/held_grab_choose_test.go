@@ -138,7 +138,7 @@ func seasonSearchRel(t *testing.T, name string, prep func(showFix)) (showFix, *S
 }
 
 // A forced pack whose year is not the show's leaves out an episode that
-// already has a copy as good, and says so.
+// already has a better copy, and says so.
 func TestChoose_YearRefusedPackKeepsBetterCopy(t *testing.T) {
 	f, sr, rel := seasonSearchRel(t, "Copper.Valley.2019.S01.720p.HDTV.x264-OXBOW", func(f showFix) {
 		addFile(t, f, f.slots["S01E01"], "Copper.Valley.S01E01.2160p.BluRay.REMUX.HEVC-GRP")
@@ -156,7 +156,7 @@ func TestChoose_YearRefusedPackKeepsBetterCopy(t *testing.T) {
 			t.Errorf("%s is %s, want chosen", l, st)
 		}
 	}
-	if !slices.ContainsFunc(ch.Warnings, func(w string) bool { return strings.Contains(w, "S01E01 already has a copy as good") }) {
+	if !slices.ContainsFunc(ch.Warnings, func(w string) bool { return strings.Contains(w, "S01E01 already has a better copy") }) {
 		t.Errorf("the left-out episode is not named: %v", ch.Warnings)
 	}
 }

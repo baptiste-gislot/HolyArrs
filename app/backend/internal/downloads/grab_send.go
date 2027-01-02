@@ -50,6 +50,11 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		}()
 	}
 	e, err := m.engine(ctx, d)
+	// sentAt is when this send was first tried, where it is on record.
+	var sentAt time.Time
+	if a != nil {
+		sentAt, _ = time.Parse(time.RFC3339Nano, a.CreatedAt)
+	}
 	if err != nil {
 		return "", false, fmt.Errorf("%s: %w", d.Name, err)
 	}
@@ -93,6 +98,7 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			return "", false, ErrUncertain
 		}
 		// Recovery confirms identity, but a retained job may still be paused.
+		var found Job
 		if d.Adapter == "qbittorrent" {
 			j, err := e.Get(ctx, ext)
 			if err != nil {
@@ -101,10 +107,18 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			if err := m.pausedRetry(ctx, d, rel, slotID, j); err != nil {
 				return "", false, err
 			}
+			found = j
+		}
+		// The send got no clear answer, so the torrent may have been there before it.
+		if err := m.keepOthers(ctx, e, d, ext, found, sentAt); err != nil {
+			return "", false, errors.Join(ErrUncertain, err)
 		}
 		m.downloaderOK(ctx, d)
 		return ext, true, nil
 	}
+	// unsure: the first look got no answer, so a torrent found after the add may
+	// have been there before it.
+	unsure := false
 	if hash != "" {
 		if skip[hash] {
 			return "", false, torrentTaken{hash}
@@ -114,7 +128,9 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 				return "", false, err
 			}
 		}
-		if j, err := e.Get(ctx, hash); err == nil {
+		j, err := e.Get(ctx, hash)
+		unsure = err != nil && !errors.Is(err, ErrNotFound)
+		if err == nil {
 			if skip[j.ID] {
 				return "", false, torrentTaken{hash}
 			}
@@ -129,6 +145,9 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			}
 			if j.ID != "" {
 				hash = j.ID
+			}
+			if err := m.keepOthers(ctx, e, d, hash, j, time.Time{}); err != nil {
+				return "", false, err
 			}
 			return hash, d.Category != "" && sameCategory(j.Category, d.Category), nil
 		}
@@ -296,10 +315,22 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			if err := m.shareTorrent(ctx, d.ID, slotID, h); err != nil {
 				return "", false, err
 			}
+			// qBittorrent is looked at below; the others take what they hold.
+			if d.Adapter != "qbittorrent" {
+				j, err := e.Get(ctx, h)
+				unsure = err != nil && !errors.Is(err, ErrNotFound)
+				if err == nil && sameCategory(j.Category, d.Category) {
+					if err := m.keepOthers(ctx, e, d, j.ID, j, time.Time{}); err != nil {
+						return "", false, err
+					}
+				}
+			}
 		}
 	}
 	if d.Adapter == "qbittorrent" && !hadHash {
-		if j, err := e.Get(ctx, hash); err == nil {
+		j, err := e.Get(ctx, hash)
+		unsure = err != nil && !errors.Is(err, ErrNotFound)
+		if err == nil {
 			if skip[j.ID] {
 				return "", false, torrentTaken{hash}
 			}
@@ -311,6 +342,9 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			}
 			if j.ID != "" {
 				hash = j.ID
+			}
+			if err := m.keepOthers(ctx, e, d, hash, j, time.Time{}); err != nil {
+				return "", false, err
 			}
 			return hash, d.Category != "" && sameCategory(j.Category, d.Category), nil
 		}
@@ -326,7 +360,7 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		req.AttemptMarker, req.ReconcileOnly = a.marker, !a.created
 	}
 	if d.Adapter == "qbittorrent" {
-		req.confirmed = new(Job)
+		req.confirmed, req.wasThere = new(Job), new(bool)
 	}
 	ext, err = e.Add(ctx, req)
 	done()
@@ -345,6 +379,19 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			return "", false, ErrUncertain
 		}
 		return "", false, fmt.Errorf("%s gave no id for the Release (no info hash)", d.Name)
+	}
+	wasThere := req.wasThere != nil && *req.wasThere
+	if wasThere {
+		sentAt = time.Time{} // the add itself said so
+	}
+	if wasThere || unsure {
+		var found Job
+		if req.confirmed != nil {
+			found = *req.confirmed
+		}
+		if err := m.keepOthers(ctx, e, d, ext, found, sentAt); err != nil {
+			return "", false, errors.Join(ErrUncertain, err)
+		}
 	}
 	if j := req.confirmed; j != nil && j.ID != "" {
 		if err := m.pausedRetry(ctx, d, rel, slotID, *j); err != nil {

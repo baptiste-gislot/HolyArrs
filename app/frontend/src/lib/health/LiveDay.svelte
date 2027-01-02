@@ -194,7 +194,7 @@
 	.et { position: relative; flex: none; font-size: 10.5px; font-variant-numeric: tabular-nums; }
 
 	/* Finished: grey with a tone stripe. */
-	.ev.past { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+	.ev.past { background: color-mix(in srgb, var(--text) 2%, transparent); color: var(--text-muted); }
 	.ev.past::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
 	.ev.past .et { color: var(--text-muted); }
 	.hit { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }

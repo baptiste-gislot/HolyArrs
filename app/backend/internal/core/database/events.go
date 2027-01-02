@@ -141,6 +141,15 @@ func (s *Store) LastDownloadEvent(ctx context.Context, downloadID int64, kind st
 	return data, err
 }
 
+// DownloadEventBetween reports whether an Event of kind names the download
+// with a time from one moment to another.
+func (s *Store) DownloadEventBetween(ctx context.Context, downloadID int64, kind string, from, to time.Time) (bool, error) {
+	var n int
+	err := s.readEv.QueryRowContext(ctx, "SELECT count(*) FROM events WHERE download_id = ? AND kind = ? AND at >= ? AND at <= ?",
+		downloadID, kind, FormatTime(from), FormatTime(to)).Scan(&n)
+	return n > 0, err
+}
+
 // TitleEventsOfKinds lists the Events of these kinds that name a Title,
 // newest first, up to limit. Only the columns History needs are read, and
 // Events allows no more than 500, so this has its own query.

@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> er én selvhostet app til dine serier, film og musik.<br>Gennemse som i en streaming-app, ønsk det, du vil have, og resten klarer den selv.</p>
 
-<p align="center"><b>Cirka 16.1 MB at downloade · cirka 93 MiB RAM i hvile på en ny installation · amd64, arm64, armv7</b><br><sub>De seks apps, den erstatter, fylder 685.0 MB tilsammen.</sub></p>
+<p align="center"><b>Cirka 19.8 MB at downloade · cirka 93 MiB RAM i hvile på en ny installation · amd64, arm64, armv7</b><br><sub>De seks apps, den erstatter, fylder 697.1 MB tilsammen.</sub></p>
 
 <p align="center"><a href="#quick-start">Hurtig start</a> · <a href="#why">Hvorfor</a> · <a href="#what-it-does">Hvad den kan</a> · <a href="#moving">Skift fra andre apps</a> · <a href="#manual">Manualen</a> · <a href="#help">Hjælp</a></p>
 
@@ -100,10 +100,10 @@ Så jeg byggede den.
 
 | App | Download (amd64) | RAM i hvile | Klar på |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Cirka 43 gange mindre, 8.5 gange mindre RAM og klar på et halvt sekund. Downloadstørrelse som vist på Docker Hub (images fra linuxserver.io, amd64), målt 2026-11-13. RAM og opstart målt 2026-12-06 på nye installationer, HolyArrs 1.3.28.</sub>
+<sub>Cirka 35 gange mindre, 8.5 gange mindre RAM og klar på et halvt sekund. Downloadstørrelse som vist på Docker Hub (images fra linuxserver.io, amd64), målt 2027-01-01. RAM og opstart målt 2026-12-06 på nye installationer, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Nogen ønsker en titel. HolyArrs søger i dine indexere, vælger det bedste rele
 | 🔌 **API til tidligere apps** | Seerr, Prowlarr, Bazarr, Unpackerr og Homepage bliver ved med at virke, når du slår det til. |
 | 🗝️ **Ingen API-nøgler nødvendige** | Titler, billeder og hitlister kommer fra HolyArrs' metadataserver. Dine egne nøgler eller din egen server virker også. |
 | 🔒 **Krypterede nøgler** | Gemte adgangskoder og nøgler er låst med en hovednøgle, der ligger i din konfigurationsmappe. |
-| 🪶 **Lillebitte** | Et image på cirka 16.1 MB med intet andet end HolyArrs indeni. |
+| 🪶 **Lillebitte** | Et image på cirka 19.8 MB med intet andet end HolyArrs indeni. |
 
 <details>
 <summary><b>Se alle sider i bevægelse</b></summary>

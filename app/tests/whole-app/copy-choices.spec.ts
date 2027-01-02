@@ -33,16 +33,18 @@ async function paperHarbour(page: import('@playwright/test').Page): Promise<stri
 	return `/library/${id}`;
 }
 
-test("a title's Library tab lists its Versions on the File cards, with no Copies section", async ({ page }) => {
+test("a title's Library tab shows its files on File cards, with no Copies section", async ({ page }) => {
 	await enterApp(page);
 	const href = await paperHarbour(page);
 	await page.goto(`${href!}?tab=library`);
 	await expect(page.getByTestId('lib-pane')).toBeVisible();
-	// Protect a copy, keep a copy and add a Version, and the Versions list are out of the title page
-	// (docs/library/audio-versions.md); every Version shows as a File card, a Version without a file says so.
-	await expect(page.getByTestId('version-card').first()).toBeVisible();
+	// Protect a copy and keep a copy are out of the title page
+	// (docs/library/audio-versions.md). The File cards show once a Version has a file; until then
+	// only the status card does. Paper Harbour has a file when an earlier spec imported one.
+	const title = (await (await page.request.get(`/api/v1/titles/${href.split('/').pop()}`)).json()) as { slots: { file?: unknown }[] };
+	await expect(page.getByTestId('lib-pane').getByTestId('status-card')).toBeVisible();
+	await expect(page.getByTestId('version-card')).toHaveCount(title.slots.some((s) => s.file) ? title.slots.length : 0);
 	await expect(page.getByTestId('copy-controls')).toHaveCount(0);
-	await expect(page.getByTestId('movie-versions')).toHaveCount(0);
 	await page.setViewportSize({ width: 412, height: 915 });
 	await noSidewaysScroll(page);
 });

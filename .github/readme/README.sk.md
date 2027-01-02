@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> je jedna self-hosted aplikácia pre tvoje seriály, filmy a hudbu.<br>Prehliadaj ako v streamovacej aplikácii, požiadaj o to, čo chceš, a zvyšok vybaví sama.</p>
 
-<p align="center"><b>Približne 16.1 MB na stiahnutie · približne 93 MiB RAM v nečinnosti na čerstvej inštalácii · amd64, arm64, armv7</b><br><sub>Šesť aplikácií, ktoré nahrádza, má dokopy na stiahnutie 685.0 MB.</sub></p>
+<p align="center"><b>Približne 19.8 MB na stiahnutie · približne 93 MiB RAM v nečinnosti na čerstvej inštalácii · amd64, arm64, armv7</b><br><sub>Šesť aplikácií, ktoré nahrádza, má dokopy na stiahnutie 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Rýchly štart</a> · <a href="#why">Prečo</a> · <a href="#what-it-does">Čo dokáže</a> · <a href="#moving">Prechod z iných aplikácií</a> · <a href="#manual">Príručka</a> · <a href="#help">Pomoc</a></p>
 
@@ -100,10 +100,10 @@ Tak som ju postavil.
 
 | Aplikácia | Veľkosť na stiahnutie (amd64) | RAM v nečinnosti | Pripravené za |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Približne 43-krát menšie, 8.5-krát menej RAM a pripravené za pol sekundy. Veľkosť na stiahnutie podľa Docker Hubu (image z linuxserver.io, amd64), odmerané 2026-11-13. RAM a štart odmerané 2026-12-06 na čistých inštaláciách, HolyArrs 1.3.28.</sub>
+<sub>Približne 35-krát menšie, 8.5-krát menej RAM a pripravené za pol sekundy. Veľkosť na stiahnutie podľa Docker Hubu (image z linuxserver.io, amd64), odmerané 2027-01-01. RAM a štart odmerané 2026-12-06 na čistých inštaláciách, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Niekto požiada o titul. HolyArrs prehľadá tvoje indexery, podľa tvojich prav
 | 🔌 **API pre staršie aplikácie** | Seerr, Prowlarr, Bazarr, Unpackerr a Homepage fungujú ďalej, keď to zapneš. |
 | 🗝️ **Žiadne kľúče API netreba** | Tituly, obrázky a rebríčky prichádzajú z metadátového servera HolyArrs. Fungujú aj tvoje vlastné kľúče alebo server. |
 | 🔒 **Šifrované kľúče** | Uložené heslá a kľúče sú zamknuté hlavným kľúčom, ktorý leží v tvojom konfiguračnom priečinku. |
-| 🪶 **Drobné** | Image s veľkosťou približne 16.1 MB, v ktorom je len HolyArrs. |
+| 🪶 **Drobné** | Image s veľkosťou približne 19.8 MB, v ktorom je len HolyArrs. |
 
 <details>
 <summary><b>Pozri si každú stránku v pohybe</b></summary>

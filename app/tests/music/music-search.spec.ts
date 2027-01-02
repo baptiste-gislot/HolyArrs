@@ -111,7 +111,6 @@ test('the album page searches from a phone', async ({ browser }) => {
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
 	await openAlbum(phone, 'Tin Lanterns', 'Night Ferry');
-	await expect(phone.getByTestId('album-search-now')).toBeVisible();
 	await phone.getByTestId('album-choose').click();
 	const panel = phone.getByTestId('show-releases');
 	await expect(panel.getByTestId('release').first()).toBeVisible({ timeout: 20_000 });

@@ -696,6 +696,31 @@ test('#136 several admins decline the same movie: the window names who else decl
 	expect(halSees).not.toContain('also_declined');
 });
 
+// a decline that lands while someone else's approval is still adding the title
+// is refused by the server; the page says who approved it, not that it failed.
+test('#3703 a decline that comes just after an approval reads "already approved"', async ({ browser }) => {
+	const name = 'Fennel Drawbridge';
+	const wes = await member(browser, 'wes');
+	const made = await (await api(wes))('POST', '/asks', { id: 'tmdb:900606' });
+	expect(made.status(), await made.text()).toBeLessThan(300);
+	const id = ((await made.json()) as { ask: { id: number } }).ask.id;
+	const call = await api(own);
+	await own.goto('/requests');
+	// The approval goes through as the decline is on its way; the refusal is the server's (ErrAdding).
+	await own.route(`**/asks/${id}/turn-down`, async (route) => {
+		expect((await call('POST', `/asks/${id}/approve`, {})).ok()).toBe(true);
+		await route.fulfill({ status: 409, json: { error: 'this ask was just approved and is still being added; try again in a few minutes' } });
+	});
+	await card(own, name).getByRole('button', { name: `Decline ${name}` }).click();
+	await own.getByRole('dialog', { name: new RegExp(`^Decline ${name}`) }).getByRole('button', { name: 'Decline', exact: true }).click();
+	const said = own.getByRole('status').filter({ hasText: `${name} already approved` });
+	await expect(said).toBeVisible({ timeout: 20_000 });
+	await expect(said).toContainText('By luis');
+	await expect(own.getByText(`Couldn't decline ${name}`)).toHaveCount(0);
+	await expect(card(own, name)).toHaveCount(0);
+	await own.unroute(`**/asks/${id}/turn-down`);
+});
+
 // a member's open Requests page follows their own request live: the
 // approver's answer moves it without a reload, and who decided reads as a
 // display name or "an admin", never the sign-in name.
@@ -865,9 +890,10 @@ async function followDownload(browser: Browser, tmdb: number, title: string, yea
 	// Every card text odile's page shows on the way: none may hold a percent.
 	const seen: string[] = [];
 	const look = async () => {
-		const text = (await card.count()) ? await card.innerText().catch(() => '') : '';
+		// Short waits: the card can leave the list between the count and the read.
+		const text = (await card.count()) ? await card.innerText({ timeout: 1_000 }).catch(() => '') : '';
 		if (text) seen.push(text);
-		return (await card.count()) ? ((await card.getByTestId('ask-step').textContent().catch(() => '')) ?? '').trim() : 'gone';
+		return (await card.count()) ? ((await card.getByTestId('ask-step').textContent({ timeout: 1_000 }).catch(() => '')) ?? '').trim() : 'gone';
 	};
 	await expect.poll(look, { timeout: 45_000, intervals: [250] }).toBe('Downloading now');
 

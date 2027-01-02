@@ -280,6 +280,13 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 
+	outer := ctx
+	if len(ctxs) > 0 {
+		if ctx, err = s.withStartLists(ctx, ctxs); err != nil {
+			return err
+		}
+	}
+
 	chosen, held, stored := 0, 0, 0
 	// Each new Release is stored once; later Slots update it.
 	storedID := map[string]int64{}
@@ -388,7 +395,7 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 			}
 		}
 	}
-	grabbed, err := s.grabHeld(ctx, by, &jobID, now)
+	grabbed, err := s.grabHeld(outer, by, &jobID, now)
 	if err != nil {
 		return err
 	}

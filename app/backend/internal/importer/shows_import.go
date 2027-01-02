@@ -112,7 +112,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	}
 	showNaming := ns.ForShow(ti)
 	t := ShowTarget{LibraryPath: lf.Path, Show: mediafiles.WithSeasonNames(ctx, db, mediafiles.TitleRef{ID: ti.ID, Name: ti.Name, Aliases: OtherNames(ti), Year: year, Kind: "show"}),
-		IDs: ti.SourceIDs, Order: mediafiles.OrderAired, ReleaseName: relName, Protocol: dr.Protocol, Naming: &showNaming, ByOrder: ti.EpisodeGroupID != nil && *ti.EpisodeGroupID != "", OriginalLanguage: ti.Original()}
+		IDs: ti.SourceIDs, DetailsSource: ti.MetadataSource, Order: mediafiles.OrderAired, ReleaseName: relName, Protocol: dr.Protocol, Naming: &showNaming, ByOrder: ti.EpisodeGroupID != nil && *ti.EpisodeGroupID != "", OriginalLanguage: ti.Original(), minutes: ti.RuntimeMinutes, runs: map[string]int{}}
 	if ti.EpisodeOrder != nil && *ti.EpisodeOrder != "" {
 		t.Order = *ti.EpisodeOrder
 	}
@@ -189,7 +189,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 	claimedSet := claimSet(d, dr, cands, early)
 	mismatch := anotherAlbum(ctx, db, fakes.claimMismatch(claimed, claimedSet), cands, items, ns.MusicReadTags)
 	pack := !music && relName != "" && videoFiles(claimedSet, t.names()...) > 1 &&
-		(len(d.SlotIDs) > 1 || mediafiles.IsPack(releasename.Parse(relName, releasename.Hints{Show: true})))
+		(len(d.SlotIDs) > 1 || mediafiles.IsPack(mediafiles.ParseForLibrary(relName, releasename.Hints{Show: true}, []mediafiles.TitleRef{t.Show})))
 	lower := map[int]int{} // plan step to the real size of a pack's lower file
 	for i := range plan {
 		if plan[i].Method != "hardlink" {
@@ -279,7 +279,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 		if len(olds[i]) > 0 {
 			oldName = fileName(olds[i][0])
 		}
-		why, smaller := lieWhy(name, relName, len(olds[i]) > 0, oldName, pr.Body, inspected[plan[i].SourceFile])
+		why, smaller := lieWhy(name, relName, len(olds[i]) > 0 && !im.replacesAnyway(ctx, d, plan[i].TargetSlotIDs, slots, name, relName, pr.Body), oldName, pr.Body, inspected[plan[i].SourceFile])
 		if why != "" && pack && !fakes.silent(inspected[plan[i].SourceFile]) {
 			_, p := t.episodeName(plan[i].SourceFile, releasename.Parse(filepath.Base(plan[i].SourceFile), releasename.Hints{Show: true}))
 			if lower[i], why = packSmaller(why, smaller, p, pr, inspected[plan[i].SourceFile], olds[i]); lower[i] > 0 {
@@ -297,7 +297,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 			delete(olds, i)
 			continue
 		}
-		if fakes.holdSilent(&plan[i], inspected[plan[i].SourceFile]) {
+		if fakes.holdSilent(&plan[i], inspected[plan[i].SourceFile]) || t.holdRun(&plan[i]) {
 			delete(olds, i)
 			continue
 		}
@@ -762,6 +762,7 @@ func (im *Importer) importShow(ctx context.Context, d domain.Download, dr domain
 		if im.Store.AddEvent(ctx, e) == nil {
 			im.publish("event", e)
 		}
+		im.placeFreedSides(ctx, imp.FromPath, plan, replacing(imp.Result, olds, oldID), true, sideReady(root, d, early)) // before the next one's search can take the name
 		if !dryRun {
 			replacedBatch = append(replacedBatch, rf)
 		}

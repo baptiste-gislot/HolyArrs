@@ -3,7 +3,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { bitrateWords } from './title-page.ts';
-	import { allChosen, keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort, withForced, overLimit } from './releases.ts';
+	import { allChosen, decidingReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort, withForced, overLimit } from './releases.ts';
 	import ReleaseTags from './ReleaseTags.svelte';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
@@ -240,9 +240,6 @@
 		limit = Math.min(500, limit + 100);
 		await load();
 	}
-	// Lower weight shows first, so blockers come before ranking notes.
-	const weight: Record<string, number> = { fail: 0, hold: 1, rank: 2, warn: 3 };
-	const deciding = (r: ReleaseView) => keyReasons(r.reasons).sort((x, y) => (weight[x.effect] ?? 9) - (weight[y.effect] ?? 9)).slice(0, 2);
 </script>
 
 <Sheet bind:open title={check ? t('discover.titleOwned.checkReleases') : t('mediafiles.releaseSheet.choose')} description={scope ? `${name} · ${scope.label}` : name} size="lg" steady>
@@ -338,7 +335,7 @@
 			{/if}
 			<ul class="rs-list">
 				{#each sorted as r (r.id)}
-					{@const why = deciding(r)}
+					{@const why = decidingReasons(r.reasons)}
 					{@const page = releasePage(r.info_url)}
 					{@const best = r.outcome === 'chosen' && r.state !== 'chosen' && r.state !== 'turned_down'}
 					<li class="rs-row" class:best class:off={!r.passed || r.state === 'turned_down'} data-testid="release">

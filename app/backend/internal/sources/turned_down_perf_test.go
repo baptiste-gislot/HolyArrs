@@ -260,7 +260,7 @@ func TestTurnedDownForReadsOnceWhenAsked(t *testing.T) {
 	}
 	check := func(slot int64) {
 		t.Helper()
-		l := turnedFor(slot)
+		l := turnedFor.of(slot)
 		for of, name := range names {
 			if got := (mediafiles.ReleaseFacts{Name: name}).TurnedDownIn(l); got != (of == slot) {
 				t.Fatalf("Slot %d: %s turned down = %v, list %v", slot, name, got, l)

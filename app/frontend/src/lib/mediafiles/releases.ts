@@ -64,13 +64,31 @@ export function facts(r: ReleaseView, size: (n: number) => string): string {
 		.join(' · ');
 }
 
+const packLines = ['match.replaces_too', 'match.protected_copies'];
+// Say the same as the line about what a forced pick replaces.
+const saidByIt = ['match.pack_share', 'match.no_gain'];
+// A server line on its own among the question's sentences. Scripts without capitals keep their own end.
+const asSentence = (s: string): string => (/^\p{Ll}|^S\d/u.test(s) ? `${s[0].toUpperCase()}${s.slice(1)}.` : s);
+
+// Lower weight shows first, so blockers come before ranking notes.
+const weight: Record<string, number> = { fail: 0, hold: 1, rank: 2, warn: 3 };
+// The two reasons a row shows; what a forced pick replaces is always one of them.
+export function decidingReasons(reasons: Reason[]): Reason[] {
+	const key = keyReasons(reasons).sort((x, y) => (weight[x.effect] ?? 9) - (weight[y.effect] ?? 9));
+	const also = key.find((x) => x.code === 'match.replaces_too');
+	return also ? [key[0], also] : key.slice(0, 2);
+}
+
 // Tells the user what choosing this release overrides, worded for a movie, show or album.
 export function chooseWarnings(r: ReleaseView, slotState?: string, show = false, music = false): string[] {
 	const out: string[] = [];
-	if (r.needs_force) {
-		const fails = r.reasons.filter((x) => x.effect === 'fail').map((x) => x.text);
+	const replaces = r.reasons.some((x) => x.code === 'match.replaces_too');
+	const fails = r.reasons.filter((x) => x.effect === 'fail' && !(replaces && saidByIt.includes(x.code))).map((x) => x.text);
+	if (r.needs_force && (fails.length || !replaces)) {
 		out.push(t('mediafiles.release.didNotPass', { why: fails.length ? fails.join('; ') : t('mediafiles.release.wasRefused') }));
 	}
+	// A season pack: which other copies choosing it replaces, and which it leaves.
+	out.push(...r.reasons.filter((x) => packLines.includes(x.code)).map((x) => asSentence(serverWords(x.text))));
 	if (music) {
 		if (r.gate_skipped || slotState === 'not_out_yet') out.push(t('mediafiles.release.albumNotOut'));
 		const n = r.slot_ids?.length ?? 0;
@@ -80,7 +98,7 @@ export function chooseWarnings(r: ReleaseView, slotState?: string, show = false,
 	if (show) {
 		if (r.gate_skipped || slotState === 'not_out_yet') out.push(t('mediafiles.release.episodeNotAired'));
 		if (slotState === 'in_library') out.push(t('mediafiles.release.episodeHasCopy'));
-		if ((r.slot_ids?.length ?? 0) > 1 && r.episode) out.push(t('mediafiles.release.fillsEpisode', { episode: r.episode }));
+		if (!replaces && (r.slot_ids?.length ?? 0) > 1 && r.episode) out.push(t('mediafiles.release.fillsEpisode', { episode: r.episode }));
 		return out;
 	}
 	if (r.gate_skipped || slotState === 'not_out_yet') out.push(t('mediafiles.release.gateSkipped'));

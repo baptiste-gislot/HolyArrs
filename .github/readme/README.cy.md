@@ -44,7 +44,7 @@
 
 <p align="center">Mae <b>HolyArrs</b> yn un ap hunan-letya ar gyfer eich sioeau, ffilmiau a cherddoriaeth.<br>Porwch fel ap ffrydio, gofynnwch am yr hyn rydych ei eisiau, a bydd yn gofalu am y gweddill.</p>
 
-<p align="center"><b>Tua 16.1 MB i'w lawrlwytho · tua 93 MiB o RAM yn segur ar osodiad newydd · amd64, arm64, armv7</b><br><sub>Mae'r chwe ap y mae'n eu disodli yn lawrlwytho 685.0 MB gyda'i gilydd.</sub></p>
+<p align="center"><b>Tua 19.8 MB i'w lawrlwytho · tua 93 MiB o RAM yn segur ar osodiad newydd · amd64, arm64, armv7</b><br><sub>Mae'r chwe ap y mae'n eu disodli yn lawrlwytho 697.1 MB gyda'i gilydd.</sub></p>
 
 <p align="center"><a href="#quick-start">Dechrau cyflym</a> · <a href="#why">Pam</a> · <a href="#what-it-does">Beth mae'n ei wneud</a> · <a href="#moving">Symud o apiau eraill</a> · <a href="#manual">Y llawlyfr</a> · <a href="#help">Help</a></p>
 
@@ -101,10 +101,10 @@ Felly fe wnes i ei adeiladu.
 
 | Ap | Lawrlwytho (amd64) | RAM segur | Yn barod mewn |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ac Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ac Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Tua 43 gwaith yn llai, 8.5 gwaith yn llai o RAM, ac yn barod mewn hanner eiliad. Maint lawrlwytho fel y'i dangosir ar Docker Hub (delweddau linuxserver.io, amd64), wedi'i fesur 2026-11-13. RAM a chychwyn wedi'u mesur 2026-12-06 ar osodiadau newydd, HolyArrs 1.3.28.</sub>
+<sub>Tua 35 gwaith yn llai, 8.5 gwaith yn llai o RAM, ac yn barod mewn hanner eiliad. Maint lawrlwytho fel y'i dangosir ar Docker Hub (delweddau linuxserver.io, amd64), wedi'i fesur 2027-01-01. RAM a chychwyn wedi'u mesur 2026-12-06 ar osodiadau newydd, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Mae rhywun yn gofyn am deitl. Mae HolyArrs yn chwilio eich Mynegeiwyr, yn dewis 
 | 🔌 **API yr hen apiau** | Mae Seerr, Prowlarr, Bazarr, Unpackerr a Homepage yn dal i weithio unwaith i chi ei droi ymlaen. |
 | 🗝️ **Dim angen allweddi API** | Daw teitlau, gwaith celf a siartiau o weinydd metadata HolyArrs. Mae eich allweddi neu weinydd eich hun yn gweithio hefyd. |
 | 🔒 **Allweddi wedi'u hamgryptio** | Mae cyfrineiriau ac allweddi sydd wedi'u cadw wedi'u cloi gydag allwedd feistr sy'n byw yn eich ffolder config. |
-| 🪶 **Bychan** | Delwedd o tua 16.1 MB gyda dim byd ond HolyArrs ynddi. |
+| 🪶 **Bychan** | Delwedd o tua 19.8 MB gyda dim byd ond HolyArrs ynddi. |
 
 <details>
 <summary><b>Gweld pob tudalen ar waith</b></summary>

@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> သည် သင့်ရှိုးများ၊ ရုပ်ရှင်များနှင့် ဂီတအတွက် ကိုယ်တိုင် host လုပ်သော app တစ်ခုတည်း ဖြစ်သည်။<br>streaming app တစ်ခုလို ရှာဖွေကြည့်ရှုပါ၊ လိုချင်တာကို တောင်းဆိုပါ၊ ကျန်တာကို သူကိုင်တွယ်ပေးပါမည်။</p>
 
-<p align="center"><b>ဒေါင်းလုဒ် 16.1 MB ခန့် · install အသစ်တွင် အလုပ်မလုပ်ချိန် RAM 93 MiB ခန့် · amd64, arm64, armv7</b><br><sub>၎င်းအစားထိုးသော app ခြောက်ခုကို စုစုပေါင်း 685.0 MB ဒေါင်းလုဒ်ရသည်။</sub></p>
+<p align="center"><b>ဒေါင်းလုဒ် 19.8 MB ခန့် · install အသစ်တွင် အလုပ်မလုပ်ချိန် RAM 93 MiB ခန့် · amd64, arm64, armv7</b><br><sub>၎င်းအစားထိုးသော app ခြောက်ခုကို စုစုပေါင်း 697.1 MB ဒေါင်းလုဒ်ရသည်။</sub></p>
 
 <p align="center"><a href="#quick-start">အမြန်စတင်ရန်</a> · <a href="#why">ဘာကြောင့်လဲ</a> · <a href="#what-it-does">ဘာလုပ်ပေးလဲ</a> · <a href="#moving">အခြား app များမှ ပြောင်းရွှေ့ခြင်း</a> · <a href="#manual">လက်စွဲ</a> · <a href="#help">အကူအညီ</a></p>
 
@@ -101,10 +101,10 @@ docker compose up -d
 
 | App | ဒေါင်းလုဒ် (amd64) | အလုပ်မလုပ်ချိန် RAM | အဆင်သင့်ဖြစ်ချိန် |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>အဆ ၄၃ ခန့် ပိုသေး၊ RAM အဆ ၈.၅ ပိုနည်းပြီး စက္ကန့်ဝက်အတွင်း အဆင်သင့်ဖြစ်သည်။ ဒေါင်းလုဒ်အရွယ်အစားကို Docker Hub တွင် ပြထားသည့်အတိုင်း (linuxserver.io image များ၊ amd64)၊ 2026-11-13 တွင် တိုင်းတာခဲ့သည်။ RAM နှင့် စတင်ချိန်ကို 2026-12-06 တွင် install အသစ်များပေါ်၌ HolyArrs 1.3.28 ဖြင့် တိုင်းတာခဲ့သည်။</sub>
+<sub>အဆ ၃၅ ခန့် ပိုသေး၊ RAM အဆ ၈.၅ ပိုနည်းပြီး စက္ကန့်ဝက်အတွင်း အဆင်သင့်ဖြစ်သည်။ ဒေါင်းလုဒ်အရွယ်အစားကို Docker Hub တွင် ပြထားသည့်အတိုင်း (linuxserver.io image များ၊ amd64)၊ 2027-01-01 တွင် တိုင်းတာခဲ့သည်။ RAM နှင့် စတင်ချိန်ကို 2026-12-06 တွင် install အသစ်များပေါ်၌ HolyArrs 1.3.28 ဖြင့် တိုင်းတာခဲ့သည်။</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ docker compose up -d
 | 🔌 **app ဟောင်းများ၏ API** | ဖွင့်လိုက်သည်နှင့် Seerr, Prowlarr, Bazarr, Unpackerr နှင့် Homepage ဆက်အလုပ်လုပ်သည်။ |
 | 🗝️ **API key မလို** | title များ၊ artwork နှင့် chart များသည် HolyArrs metadata server မှ လာသည်။ သင့်ကိုယ်ပိုင် key သို့မဟုတ် server လည်း အလုပ်လုပ်သည်။ |
 | 🔒 **စာဝှက်ထားသော key များ** | သိမ်းထားသော password နှင့် key များကို သင့် config folder ထဲရှိ master key ဖြင့် သော့ခတ်ထားသည်။ |
-| 🪶 **အလွန်သေးငယ်** | HolyArrs မှလွဲ၍ ဘာမှမပါသော 16.1 MB ခန့်ရှိ image။ |
+| 🪶 **အလွန်သေးငယ်** | HolyArrs မှလွဲ၍ ဘာမှမပါသော 19.8 MB ခန့်ရှိ image။ |
 
 <details>
 <summary><b>စာမျက်နှာတိုင်းကို လှုပ်ရှားနေပုံ ကြည့်ပါ</b></summary>

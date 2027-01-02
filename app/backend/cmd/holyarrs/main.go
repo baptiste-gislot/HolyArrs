@@ -218,6 +218,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	// above: keep a plain page up instead of exiting into a restart loop.
 	hold := func(err error) error {
 		log.Printf("holyarrs: not started: %v", err)
+		waitIsNoFailedStart()
 		swap.set(webserver.UnderURLBase(c.URLBase, failedHandler(publicReason(err))))
 		<-ctx.Done()
 		return err
@@ -606,7 +607,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		_, err := q.RunSchedules(ctx, time.Now().UTC())
 		return err
 	}})
-	// Right after start, a Source that cannot be reached is tried again once its 1-minute wait is over (looked at every 15 seconds).
+	// Right after start, a Source that cannot be reached is tried again once its 1-minute wait is over (looked at every 15 seconds); later only one no connection could be made to.
 	optional(jobs.Loop{Name: "startup_retry", Label: "Source retries after start", Every: 15 * time.Second, Run: sr.RetryStartup})
 	optional(jobs.Loop{Name: "stranded_imports", Label: "Stranded imports", Every: 10 * time.Minute, Run: func(ctx context.Context) error {
 		n, err := im.RequeueStranded(ctx, func(ctx context.Context, id int64) {

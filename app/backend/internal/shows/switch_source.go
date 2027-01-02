@@ -4,6 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"maps"
+	"path"
+	"strconv"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -44,6 +47,7 @@ func ListedEpisodes(sh metadata.Show) []mediafiles.Item {
 // its number.
 type switchPlan struct {
 	source string
+	index  *episodeIndex       // the new source's list
 	parts  map[string][]string // an episode kept as one that is several there: its first id to the others
 	keep   map[string]bool     // whether any row of an episode was kept up to date
 	files  map[int64]bool      // Files whose Slots changed
@@ -79,7 +83,7 @@ func planSwitchTx(ctx context.Context, tx *sql.Tx, titleID int64, sh metadata.Sh
 		}
 	}
 	pairs := library.PairEpisodes(items, listed, known)
-	p := &switchPlan{source: sh.Source, parts: map[string][]string{}, keep: map[string]bool{}, files: map[int64]bool{}}
+	p := &switchPlan{source: sh.Source, index: newEpisodeIndex(sh), parts: map[string][]string{}, keep: map[string]bool{}, files: map[int64]bool{}}
 	owner := map[string]int64{} // the row each episode there is
 	for i := range items {
 		it := &items[i]
@@ -157,7 +161,9 @@ func (p *switchPlan) finishTx(ctx context.Context, tx *sql.Tx, titleID int64, by
 			if it.ID == from.ID {
 				continue
 			}
-			files, err := mediafiles.ShareSlotsTx(ctx, tx, from.ID, it.ID)
+			files, err := mediafiles.ShareSlotsTx(ctx, tx, from.ID, it.ID, func(file string) bool {
+				return p.onePart(file, from.Numbers)
+			})
 			if err != nil {
 				return err
 			}
@@ -172,4 +178,21 @@ func (p *switchPlan) finishTx(ctx context.Context, tx *sql.Tx, titleID int64, by
 		}
 	}
 	return nil
+}
+
+// onePart says a File's name is that of the episode n, one part of a story
+// ("... (1)"): it does not fill the other parts.
+func (p *switchPlan) onePart(file string, n mediafiles.Numbers) bool {
+	if n.Season == nil || n.Episode == nil {
+		return false
+	}
+	name := namesOf(fileTitle(strings.TrimSuffix(path.Base(file), path.Ext(file)))).Whole
+	for i, e := range p.index.names {
+		if p.index.key(i) == [2]int{*n.Season, *n.Episode} {
+			// A name with no part can stand for the whole story. The part in
+			// the file may be a bare number ("Pilot 1").
+			return e.Part > 0 && (name.Same(e) || name.Plain == e.Base+strconv.Itoa(e.Part))
+		}
+	}
+	return false
 }

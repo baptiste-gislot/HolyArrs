@@ -302,6 +302,9 @@ func showEpisodes(items []mediafiles.Item, slotOf map[int64]int64, slots map[int
 		if it.Name != nil {
 			e.Name, e.Ref.Name = *it.Name, *it.Name
 		}
+		if it.Runtime != nil {
+			e.minutes = *it.Runtime
+		}
 		if ss := slots[e.SlotID]; ss != nil && (ss.live || dryRun) {
 			e.Wanted = true
 		}

@@ -104,6 +104,11 @@ func TestGatewayStrayForwardHeaderDoesNotEndSkip(t *testing.T) {
 
 // parseRoute reads the default gateways from /proc/net/route text.
 func TestParseRouteGateways(t *testing.T) {
+	// Only the default routes here: in a container eth0 is a link of its own
+	// and would add its networks' first addresses (local_shared_test.go).
+	link := containerLink
+	t.Cleanup(func() { containerLink = link })
+	containerLink = func(string) bool { return false }
 	in := "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n" +
 		"eth0\t00000000\t010012AC\t0003\t0\t0\t0\t00000000\t0\t0\t0\n" +
 		"eth0\t000012AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n"

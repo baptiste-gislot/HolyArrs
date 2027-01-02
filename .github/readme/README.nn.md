@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> er éin app på din eigen tenar for seriane, filmane og musikken din.<br>Bla som i ein strøymeapp, be om det du vil ha, så ordnar appen resten.</p>
 
-<p align="center"><b>Om lag 16.1 MB å laste ned · om lag 93 MiB RAM i tomgang på ein ny installasjon · amd64, arm64, armv7</b><br><sub>Dei seks appane HolyArrs erstattar, er på 685.0 MB til saman.</sub></p>
+<p align="center"><b>Om lag 19.8 MB å laste ned · om lag 93 MiB RAM i tomgang på ein ny installasjon · amd64, arm64, armv7</b><br><sub>Dei seks appane HolyArrs erstattar, er på 697.1 MB til saman.</sub></p>
 
 <p align="center"><a href="#quick-start">Kom i gang</a> · <a href="#why">Kvifor</a> · <a href="#what-it-does">Kva appen gjer</a> · <a href="#moving">Flytt frå andre appar</a> · <a href="#manual">Handboka</a> · <a href="#help">Hjelp</a></p>
 
@@ -101,10 +101,10 @@ Så eg laga han.
 
 | App | Nedlasting (amd64) | RAM i tomgang | Klar på |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Om lag 43 gonger mindre, 8.5 gonger mindre RAM og klar på eit halvt sekund. Nedlastingsstorleiken er den Docker Hub viser (image frå linuxserver.io, amd64), målt 2026-11-13. RAM og oppstart er målte 2026-12-06 på nye installasjonar, HolyArrs 1.3.28.</sub>
+<sub>Om lag 35 gonger mindre, 8.5 gonger mindre RAM og klar på eit halvt sekund. Nedlastingsstorleiken er den Docker Hub viser (image frå linuxserver.io, amd64), målt 2027-01-01. RAM og oppstart er målte 2026-12-06 på nye installasjonar, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Nokon ber om ein tittel. HolyArrs søkjer hos indekserarane dine, vel den beste 
 | 🔌 **API for gamle appar** | Seerr, Prowlarr, Bazarr, Unpackerr og Homepage fungerer som før når du har slått det på. |
 | 🗝️ **Treng ingen API-nøklar** | Titlar, bilete og topplister kjem frå metadatatenaren til HolyArrs. Du kan også bruke dine eigne nøklar eller din eigen tenar. |
 | 🔒 **Krypterte nøklar** | Lagra passord og nøklar er låste med ein hovudnøkkel som ligg i config-mappa di. |
-| 🪶 **Bitte liten** | Eit image på om lag 16.1 MB med berre HolyArrs i. |
+| 🪶 **Bitte liten** | Eit image på om lag 19.8 MB med berre HolyArrs i. |
 
 <details>
 <summary><b>Sjå alle sidene i bruk</b></summary>

@@ -1,6 +1,7 @@
 // Public surface of the mediafiles module.
 
 export type * from './types.ts';
+export { videoLadder } from './video-ladder.ts';
 export { activeCount } from './table.ts';
 export { airedEpisodes } from './table.ts';
 export { allEpisodes } from './library-state.ts';
@@ -218,8 +219,8 @@ export { startDir } from './table.ts';
 export { statusCount } from './table.ts';
 export { startPick } from './import-files.ts';
 export { startPicks } from './organise.ts';
-export { startTicked, oneTickPerTrack, rematchAlbum, dropTrack, samePlace } from './import-files.ts';
-export { importScope, oneTickPerPlace, titleImportItems, titleImportPath } from './title-import.ts';
+export { startTicked, oneTickPerPlace, placeKey, rematched, filled, rematchAlbum, dropTrack } from './import-files.ts';
+export { importScope, titleImportItems, titleImportPath } from './title-import.ts';
 export { switchPlan } from './parts.ts';
 export { tableMinWidth } from './table.ts';
 export { titleArt, titleArtOf } from './title-art.ts';

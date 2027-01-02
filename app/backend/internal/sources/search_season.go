@@ -156,7 +156,9 @@ func tvCategories(src domain.Source) []int {
 // Params: version_id (required), by_hand, choose (false only judges and
 // stores, for a person to choose from), skip_gate, bulk, alone (the most
 // episodes searched one by one now; left out, all of them) and better (those
-// may be episodes that look for a better copy as well).
+// may be episodes that look for a better copy as well) and slot_ids (only these
+// Slots of the season: one season of the show's chosen episode order, which may
+// be a part of the stored one).
 func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	if r.Job.Subject == nil || r.Job.Subject.Type != "part" {
 		return errors.New("search_season needs a part subject")
@@ -198,10 +200,11 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	if part.Number != nil {
 		season = *part.Number
 	}
+	only := onlySlots(r.Job)
 	words := searchWords(r)
 	withWords(&ti, words)
 	if !show {
-		if err := s.lookPastPart(ctx, part.ID, ver.ID, by); err != nil {
+		if err := s.lookPastPart(ctx, part.ID, ver.ID, only, by); err != nil {
 			return err
 		}
 	}
@@ -212,10 +215,14 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	set.listing = show
 	var looking, kept []*epSlot
 	whole := true
+	named := season // the number asked for: the chosen order's when kept to one of its seasons
 	for i := range set.eps {
 		e := &set.eps[i]
-		if e.ref.Season != season || e.it.PartID != nil && *e.it.PartID != part.ID {
+		if e.ref.Season != season || e.it.PartID != nil && *e.it.PartID != part.ID || only != nil && (e.sl == nil || !only[e.sl.ID]) {
 			continue
+		}
+		if only != nil {
+			named, _ = e.ref.Named()
 		}
 		if e.kept || anyEp {
 			kept = append(kept, e)
@@ -237,9 +244,9 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 			whole = false
 		}
 	}
-	result := map[string]any{"season": season, "version_id": ver.ID, "pick_rules_id": ver.PickRulesID}
+	result := map[string]any{"season": named, "version_id": ver.ID, "pick_rules_id": ver.PickRulesID}
 	if len(looking) == 0 {
-		result["skipped"] = fmt.Sprintf("nothing in season %d is looking for a copy", season)
+		result["skipped"] = fmt.Sprintf("nothing in season %d is looking for a copy", named)
 		r.SetResult(result)
 		return nil
 	}
@@ -252,14 +259,16 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 		if err != nil {
 			return err
 		}
+		// Those the pack brings are left to it.
+		looking = slices.DeleteFunc(looking, func(e *epSlot) bool { return packed[e.it.ID] })
+		if len(looking) == 0 {
+			result["skipped"] = fmt.Sprintf("a season pack of season %d is fetched a few episodes at a time; its next episodes come from it", named)
+			r.SetResult(result)
+			return nil
+		}
 		var first []*epSlot
 		wanted := 0
 		for _, e := range looking {
-			if packed[e.it.ID] {
-				result["skipped"] = fmt.Sprintf("a season pack of season %d is fetched a few episodes at a time; its next episodes come from it", season)
-				r.SetResult(result)
-				return nil
-			}
 			// Failed episodes and upgrades are searched as before; the window
 			// counts only the wanted ones.
 			switch {
@@ -317,7 +326,7 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 		set.target[e.sl.ID] = true
 		targets = append(targets, e.sl.ID)
 		if !show {
-			if err := mediafiles.MoveSlot(ctx, s.Store, e.sl.ID, mediafiles.SlotSearching, searchingWhy(*e.sl, "searching season "+strconv.Itoa(season)), by); err != nil {
+			if err := mediafiles.MoveSlot(ctx, s.Store, e.sl.ID, mediafiles.SlotSearching, searchingWhy(*e.sl, "searching season "+strconv.Itoa(named)), by); err != nil {
 				delete(set.target, e.sl.ID)
 				continue
 			}
@@ -325,10 +334,11 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 
-	sq := showQuery(ti, season, nil)
+	sq := showQuery(ti, named, nil)
 	sq.other = s.nameAsk(ctx, ti, hand)
 	s.addNames(ctx, &sq, ti, ver.AudioLanguages)
 	pinWords(&sq, words)
+	sq.typed = words != ""
 	if !show && !hand {
 		sq.slots = targets
 	}
@@ -336,7 +346,7 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	// TMDB keeps inside this one): those seasons are asked for too.
 	var others []int
 	for _, e := range looking {
-		if n, _ := e.ref.Named(); n != season && !slices.Contains(others, n) {
+		if n, _ := e.ref.Named(); n != named && !slices.Contains(others, n) {
 			others = append(others, n)
 		}
 	}
@@ -377,13 +387,13 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 			return a, nil
 		}
 		// By the title only, so the other names are asked once a search.
-		for _, named := range others {
-			oq := showQuery(ti, named, nil)
+		for _, other := range others {
+			oq := showQuery(ti, other, nil)
 			pinWords(&oq, words)
 			if err := also(oq); err != nil {
 				return a, err
 			}
-			for _, nq := range seasonNameQueries(set, named) {
+			for _, nq := range seasonNameQueries(set, other) {
 				if err := also(nq); err != nil {
 					return a, err
 				}
@@ -475,8 +485,8 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 			return weigh()
 		}
 		queries := lastTryQueries(ctx, ti, sq, nil)
-		for _, named := range others {
-			oq := showQuery(ti, named, nil)
+		for _, other := range others {
+			oq := showQuery(ti, other, nil)
 			oq.byName, oq.try = true, sq.try
 			queries = append(queries, oq)
 		}
@@ -573,14 +583,29 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 		result["episodes_queued"] = n
 	}
 	if chosen+held == 0 {
-		line := fmt.Sprintf("Season %d: no Release passed the Pick rules (%d found, %d refused)", season, len(all), refused)
+		line := fmt.Sprintf("Season %d: no Release passed the Pick rules (%d found, %d refused)", named, len(all), refused)
 		if b := blockedWhy(vs); b == autoOffWhy {
-			line = fmt.Sprintf("Season %d: %s", season, b)
+			line = fmt.Sprintf("Season %d: %s", named, b)
 		}
 		s.addEvent(ctx, by, &jobID, ti.ID, targets[0], EventSearchDone, line, noted(map[string]any{"found": len(all)}, note))
 	}
 	r.SetResult(result)
 	return nil
+}
+
+// onlySlots are the Slots a season search is kept to, nil for the whole season.
+func onlySlots(j domain.Job) map[int64]bool {
+	ids, ok := j.Params["slot_ids"].([]any)
+	if !ok {
+		return nil
+	}
+	out := map[int64]bool{}
+	for _, v := range ids {
+		if id, ok := v.(float64); ok {
+			out[int64(id)] = true
+		}
+	}
+	return out
 }
 
 func (s *Searcher) slotState(ctx context.Context, id int64) mediafiles.SlotState {

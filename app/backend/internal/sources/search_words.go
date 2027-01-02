@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"context"
 	"slices"
 	"strings"
 
@@ -42,9 +43,43 @@ func pinWords(q *Query, words string) {
 	q.IMDb, q.TMDb, q.TVDB, q.TVMaze = "", 0, 0, 0
 }
 
+// searchTyped searches a show by a person's typed words alone first, since a
+// pack may name only its range of episodes, and then with the season or episode
+// number. The second request is left out when it would be the same one, the
+// Source asked us to slow down, refused the sign-in or key, or has no room in
+// its limit. One of the two answering is enough; only a Source asking us to slow down is paused then.
+func (c *Client) searchTyped(ctx context.Context, q Query) (items []Item, slowed, err error) {
+	bare := q
+	bare.Season, bare.Episode, bare.Words = 0, "", ""
+	items, _, err = c.search(ctx, bare)
+	if slowsDown(err) || loginRefused(err) || c.sameAsk(bare, q) || !c.roomFor(1) {
+		return items, nil, err
+	}
+	more, _, nerr := c.search(ctx, q)
+	if nerr != nil && err != nil {
+		return nil, nil, nerr
+	}
+	if slowsDown(nerr) {
+		slowed = nerr
+	}
+	return append(items, more...), slowed, nil
+}
+
+// sameAsk says whether a built-in site gets the same request for two searches,
+// as one searched by title alone does.
+func (c *Client) sameAsk(a, b Query) bool {
+	if c.cfg.Format != "site" {
+		return false
+	}
+	if card := siteCard(c.cfg.Site); card != nil {
+		return cardText(card, a) == cardText(card, b)
+	}
+	return siteText(a) == siteText(b)
+}
+
 // askSaved runs one extra search for each of the words saved on the title,
 // sending them instead of the title as a hand search for them does. A hand
-// search with typed words sends only those.
+// search with typed words asks by none of them (see searchTyped).
 func askSaved(ti mediafiles.Title, q Query, typed string, ask func(Query) error) error {
 	if typed != "" {
 		return nil

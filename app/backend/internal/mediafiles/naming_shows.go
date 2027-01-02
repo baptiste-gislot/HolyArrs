@@ -3,7 +3,12 @@ package mediafiles
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"strings"
+	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // Episode orders a show can follow (titles.episode_order).
@@ -18,12 +23,18 @@ const (
 // multi-episode file, all of one season).
 type EpisodeFacts struct {
 	NameFacts
-	Order    string // aired, daily or absolute
-	Season   int
-	Episodes []int
-	Absolute []int    // running numbers, 0 when unknown
-	AirDate  string   // YYYY-MM-DD of the first episode
-	Titles   []string // episode names
+	// DetailsSource is where the show's details, and so its episode numbers, come from.
+	DetailsSource string
+	Order         string // aired, daily or absolute
+	Season        int
+	Episodes      []int
+	Absolute      []int    // running numbers, 0 when unknown
+	AirDate       string   // YYYY-MM-DD of the first episode
+	AirDays       []string // YYYY-MM-DD of each episode, "" when unknown
+	Titles        []string // episode names
+	// Aired is each episode's TMDB season and number when Season and Episodes
+	// count by a chosen episode order; nil otherwise.
+	Aired [][2]int
 }
 
 // episodeCode is S01E02; a file holding several episodes is written in
@@ -108,29 +119,122 @@ func episodeTitles(ts []string) string {
 // number (only episodes it has a name for); set once at start.
 var EpisodeNamer func(tmdbID string, season int, lang string) map[int]string
 
+// EpisodeDater gives a TMDB season's episodes; set once at start.
+var EpisodeDater func(tmdbID string, season int, lang string) []metadata.SeasonName
+
 // episodesInLanguage swaps the episode names for their names in s's title
 // language, where it has them. Only aired order: the other orders number
 // episodes differently than TMDB's seasons.
 func episodesInLanguage(s NamingSettings, f EpisodeFacts) EpisodeFacts {
 	id := TrustedTMDB("show", f.TMDB, f.TVDB, f.TVmaze)
-	if s.TitleLanguage == "" || s.TitleLanguage == "en" || id == "" || EpisodeNamer == nil ||
+	if s.TitleLanguage == "" || s.TitleLanguage == "en" || id == "" ||
 		(f.Order != OrderAired && f.Order != "") || len(f.Titles) == 0 {
 		return f
 	}
-	names := EpisodeNamer(id, f.Season, s.TitleLanguage)
-	if len(names) == 0 {
-		return f
+	var name func(i int) string
+	if f.DetailsSource == "tmdb" {
+		// TMDB's own numbers, which a chosen episode order keeps beside its own.
+		if EpisodeNamer == nil {
+			return f
+		}
+		name = func(i int) string {
+			switch {
+			case i < len(f.Aired):
+				return EpisodeNamer(id, f.Aired[i][0], s.TitleLanguage)[f.Aired[i][1]]
+			case i < len(f.Episodes):
+				return EpisodeNamer(id, f.Season, s.TitleLanguage)[f.Episodes[i]]
+			}
+			return ""
+		}
+	} else {
+		if EpisodeDater == nil {
+			return f
+		}
+		season := EpisodeDater(id, f.Season, s.TitleLanguage)
+		name = func(i int) string { return sameEpisodeName(season, f, i) }
 	}
 	titles := append([]string(nil), f.Titles...)
 	for i := range titles {
-		if i < len(f.Episodes) {
-			if n := strings.TrimSpace(names[f.Episodes[i]]); n != "" {
-				titles[i] = n
-			}
+		if n := strings.TrimSpace(name(i)); n != "" {
+			titles[i] = n
 		}
 	}
 	f.Titles = titles
 	return f
+}
+
+// rePossessive is the second "s" of "Ross's", which another source leaves out.
+var rePossessive = regexp.MustCompile(`(?i)(s['’])s\b`)
+
+// sameEpisodeName is the translated name of the TMDB episode that is surely
+// f's i-th one, or "". Other sources count their own way (a two-part episode
+// as two where TMDB has one), so a number alone proves nothing: TMDB must
+// have exactly one episode in that season with that air day and English name,
+// and the name must say more than a count. Without one, the names may differ
+// in a part number or the air days by one. A name TMDB does not have at all
+// goes to the episode of the same number, when it is the only one that day.
+func sameEpisodeName(season []metadata.SeasonName, f EpisodeFacts, i int) string {
+	if i >= len(f.AirDays) || i >= len(f.Episodes) || f.AirDays[i] == "" || releasename.CountsOnly(f.Titles[i], f.Episodes[i]) {
+		return ""
+	}
+	one := func(name string) string { return rePossessive.ReplaceAllString(name, "$1") }
+	title := one(f.Titles[i])
+	want := releasename.CleanName(title)
+	var named []metadata.SeasonName
+	found, n := "", 0
+	for _, e := range season {
+		if releasename.CleanName(one(e.English)) != want {
+			continue
+		}
+		named = append(named, e)
+		if e.AirDay == f.AirDays[i] {
+			found, n = e.Name, n+1
+		}
+	}
+	switch {
+	case want == "" || n > 1:
+		return ""
+	case n == 1:
+		return found
+	case len(named) == 1 && dayApart(f.AirDays[i], named[0].AirDay):
+		return named[0].Name
+	case len(named) > 0:
+		return ""
+	}
+	// The one episode of that day with the name but for a part number.
+	ours := releasename.FormOf(title)
+	if ours.Base == "" || releasename.CountsOnly(ours.Base, f.Episodes[i]) {
+		return ""
+	}
+	var day []metadata.SeasonName
+	that, all, part := 0, 0, 0
+	for _, e := range season {
+		if e.AirDay == f.AirDays[i] {
+			day = append(day, e)
+		}
+		theirs := releasename.FormOf(one(e.English))
+		if strings.HasPrefix(theirs.Plain, ours.Base) {
+			all++ // also a part named in a way FormOf does not read ("Sicko II")
+		}
+		if theirs.Base == ours.Base && e.AirDay == f.AirDays[i] && (theirs.Part == ours.Part || theirs.Part == 0 || ours.Part == 0) {
+			found, part = e.Name, theirs.Part
+			that++
+		}
+	}
+	switch {
+	case that == 1 && (ours.Part > 0 || part == 0 || all == 1): // else ours may be all of TMDB's parts
+		return found
+	case all == 0 && len(day) == 1 && day[0].Number == f.Episodes[i]:
+		return day[0].Name
+	}
+	return ""
+}
+
+// dayApart says two air days (YYYY-MM-DD) are at most one day apart.
+func dayApart(a, b string) bool {
+	x, err := time.Parse(time.DateOnly, a)
+	y, err2 := time.Parse(time.DateOnly, b)
+	return err == nil && err2 == nil && x.Sub(y).Abs() <= 24*time.Hour
 }
 
 // EpisodeFile renders an episode file name (with its extension) from the

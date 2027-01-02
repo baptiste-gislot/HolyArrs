@@ -115,7 +115,10 @@ test.beforeAll(async ({ browser }) => {
 	}
 
 	const qbit = `http://127.0.0.1:${qbitPort}`;
-	if (!((await json('/downloaders')) as { downloaders: { url: string }[] }).downloaders.some((d) => d.url.startsWith(qbit))) {
+	// The move specs leave Downloaders behind, paused: one of them on this address would take nothing, so it goes.
+	const there = ((await json('/downloaders')) as { downloaders: { id: number; url: string; health: { state: string } }[] }).downloaders.filter((d) => d.url.startsWith(qbit));
+	for (const d of there.filter((x) => x.health.state === 'paused')) expect((await call('DELETE', `/downloaders/${d.id}`)).ok()).toBe(true);
+	if (!there.some((d) => d.health.state !== 'paused')) {
 		const r = await call('POST', '/downloaders', { name: 'Refresh qBit', kind: 'qbittorrent', url: qbit, username: 'fake', secret: ['stand', 'in', 'qbit'].join('-'), category: 'holyarrs', allow_local_network: true });
 		expect(r.ok(), await r.text()).toBe(true);
 		made.other.push(`/downloaders/${((await r.json()) as { id: number }).id}`);
@@ -171,7 +174,7 @@ test('Requests: a season left out stays left out when another request comes in',
 	await box.uncheck();
 	await expect(seasons.first()).toHaveAttribute('data-tick', 'none');
 	const read = own.waitForResponse((r) => /\/api\/v1\/asks\?/.test(r.url()));
-	await askFor(memberCall, { id: 'tmdb:900007' });
+	await askFor(memberCall, { id: 'tmdb:900910' });
 	await read;
 	await own.waitForTimeout(700);
 	await expect(seasons.first()).toHaveAttribute('data-tick', 'none');
@@ -209,6 +212,9 @@ test('Requests: episodes another person asks for since are ticked, and one left 
 });
 
 test('Requests: a season whose episodes are not listed yet shows what Approve sends', async () => {
+	// The Requests specs ask for this show too: a waiting ask of theirs would take this one in.
+	const { asks: waiting = [] } = (await (await call('GET', '/asks?state=asked')).json()) as { asks?: { id: number; name: string }[] };
+	for (const x of waiting.filter((w) => w.name === 'Kestrel Shoals')) expect((await call('DELETE', `/asks/${x.id}`)).ok()).toBe(true);
 	const ask = await askFor(memberCall, { id: 'tmdb:800007', kind: 'show', seasons: [2], episodes: [{ season: 1, episodes: [1] }] });
 	// No stored list and no episode counts, as when the metadata server had none.
 	await own.route('**/api/v1/asks/*/parts', (r) => r.fulfill({ json: {} }));
@@ -323,7 +329,7 @@ test('Requests: the picture behind an open request stays when the list is read a
 	// Pictures load here, so one that starts over shows its placeholder again.
 	const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 	await own.route((u) => u.pathname.includes('/image') || u.pathname.includes('/poster') || u.pathname.includes('/picture') || u.hostname !== '127.0.0.1', (r) => (r.request().resourceType() === 'image' ? r.fulfill({ contentType: 'image/png', body: png }) : r.continue()));
-	const ask = await askFor(memberCall, { id: 'tmdb:900012' });
+	const ask = await askFor(memberCall, { id: 'tmdb:900911' });
 	await own.route(/\/api\/v1\/asks\?/, async (r) => {
 		const answer = await r.fetch();
 		const list = (await answer.json()) as { asks?: { id: number; poster?: string }[] };
@@ -336,7 +342,7 @@ test('Requests: the picture behind an open request stays when the list is read a
 	await expect(banner.locator('.art').getByTestId('art-placeholder')).toHaveCount(0);
 	const looks = await seen(own, () => (document.querySelector('[data-testid="ask-banner"] .art [data-testid="art-placeholder"]') ? 'placeholder' : 'picture'));
 	const read = own.waitForResponse((r) => /\/api\/v1\/asks\?/.test(r.url()));
-	await askFor(memberCall, { id: 'tmdb:900013' });
+	await askFor(memberCall, { id: 'tmdb:900914' });
 	await read;
 	await own.waitForTimeout(700);
 	expect(await looks()).toEqual(['picture']);
@@ -445,7 +451,7 @@ test('A title without a TMDB id: the cast row and the page height stay', async (
 
 test("A member's requests: the line saying nothing was found does not blink", async () => {
 	const before = ((await json('/titles')) as { titles: { id: number }[] }).titles.map((x) => x.id);
-	expect((await call('POST', `/asks/${await askFor(memberCall, { id: 'tmdb:900008' })}/approve`, {})).ok()).toBe(true);
+	expect((await call('POST', `/asks/${await askFor(memberCall, { id: 'tmdb:900912' })}/approve`, {})).ok()).toBe(true);
 	// Approving adds the movie.
 	await expect.poll(async () => ((await json('/titles')) as { titles: { id: number }[] }).titles.length, slow).toBeGreaterThan(before.length);
 	made.titles.push(...((await json('/titles')) as { titles: { id: number }[] }).titles.map((x) => x.id).filter((x) => !before.includes(x)));
@@ -461,7 +467,7 @@ test("A member's requests: the line saying nothing was found does not blink", as
 	await expect(member.getByTestId('search-outcome')).toHaveCount(1);
 	const looks = await seen(member, () => String(document.querySelectorAll('[data-testid="search-outcome"]').length));
 	const read = member.waitForResponse((r) => /\/api\/v1\/asks\?/.test(r.url()), slow);
-	await askFor(memberCall, { id: 'tmdb:900009' });
+	await askFor(memberCall, { id: 'tmdb:900913' });
 	await read;
 	await member.waitForTimeout(700);
 	expect(await looks()).toEqual(['1']);

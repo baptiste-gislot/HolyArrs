@@ -2,23 +2,35 @@
 	// Missing subtitles' title filter: a search box over every movie and show
 	// with a missing subtitle. The list is read the first time the box is used
 	// and only the first matches are drawn, so the page never holds it all.
-	import { onDestroy, tick, untrack } from 'svelte';
-	import { api } from '#lib/core/api.ts';
+	import { tick, untrack } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { popIn, popOut } from '#lib/core/transitions.ts';
 	import { placePanel } from '#lib/ui/popover-place.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { followOption, hasSearch, matchTitles, oncePer, optionTitle, titleIndex, TITLE_MATCHES, type MissingTitle } from './api.ts';
+	import type { MissingTitles } from './missing-titles.svelte.ts';
+	import { followOption, hasSearch, matchTitles, ofKind, optionTitle, titleIndex, titlesFor, TITLE_MATCHES, type MissingTitle } from './api.ts';
 
 	let {
+		store,
 		value,
 		name,
+		kind = '',
+		language = '',
+		short = '',
 		onchoose
 	}: {
+		/** The titles to choose from; read the first time the box is used. */
+		store: MissingTitles;
 		/** The chosen title's id; 0 for all of them. */
 		value: number;
 		/** The chosen title's name from the rows: undefined until they are read, '' when they do not name it. */
 		name?: string;
+		/** The kind picked beside the box: 'movie', 'episode', or '' for both. */
+		kind?: string;
+		/** The language picked beside the box; '' for every one. */
+		language?: string;
+		/** What a phone shows in the narrow box while no title is chosen. */
+		short?: string;
 		onchoose: (id: number) => void;
 	} = $props();
 
@@ -26,63 +38,29 @@
 	const listId = `${uid}-list`;
 	const statusId = `${uid}-status`;
 
-	let titles = $state<MissingTitle[]>([]);
-	let loaded = $state(false);
-	let failed = $state(false);
-	let reading: Promise<void> | null = null;
-	let again = false;
-	const visit = new AbortController();
-	const later = oncePer(() => (reading ? (again = true) : read()), 30_000);
-	onDestroy(() => {
-		later.stop();
-		visit.abort();
-	});
-
-	// One read at a time; a refresh asked for meanwhile runs after it.
-	function read() {
-		if (reading) return;
-		reading = api.get<{ titles: MissingTitle[] }>('/subtitles/missing?titles_only=1', visit.signal).then(
-			(r) => {
-				titles = r.titles;
-				loaded = true;
-				failed = false;
-			},
-			// A failed refresh keeps the list it had, with no note.
-			() => {
-				if (!visit.signal.aborted && !loaded) failed = true;
-			}
-		);
-		void reading.finally(() => {
-			reading = null;
-			if (again && !visit.signal.aborted) {
-				again = false;
-				read();
-			}
-		});
-	}
-	function firstUse() {
-		if (!loaded) read();
-	}
-	/** Reads the list again a while after the rows changed, if the box asked for it before; at most once per 30 seconds. */
-	export function refreshSoon() {
-		if (!loaded && !reading && !failed) return;
-		later.soon();
-	}
+	const titles = $derived(store.list);
+	const loaded = $derived(store.loaded);
+	const failed = $derived(!!store.failed);
 	// The last name the rows gave the chosen title, kept when a filter change leaves its rows out.
 	let named = $state({ id: 0, name: '' });
 	$effect.pre(() => {
 		if (value && name) named = { id: value, name };
 	});
-	const index = $derived(titleIndex(titles));
+	// Only the options keep to the picked kind and language; a chosen title outside them is still named from the whole list.
+	const index = $derived(titleIndex(titlesFor(titles, kind, language)));
 	// Named as its option is, year included when the list has one, so same-named titles stay apart.
 	const label = (m: MissingTitle) => (m.year ? `${m.name} (${m.year})` : m.name);
 	const listed = $derived(value ? titles.find((x) => x.id === value) : undefined);
 	const chosen = $derived(value ? (listed ? label(listed) : name || (named.id === value ? named.name : '')) : '');
 	// A chosen title the rows do not name (none of its rows match the other
-	// filters) and that the box has not named yet is named from the list.
+	// filters) and that the box has not named yet is looked up in the list.
 	$effect(() => {
-		if (value && name === '' && !chosen && !loaded && !failed) read();
+		if (value && name === '' && !chosen && !loaded && !failed) void store.read();
 	});
+	/** Whether the chosen title is known to be of another kind than the one picked. */
+	export function otherKind(picked: string) {
+		return !!listed && !ofKind([listed], picked).length;
+	}
 	let text = $state('');
 	let editing = $state(false);
 	let open = $state(false);
@@ -92,8 +70,6 @@
 	let panel = $state<HTMLElement>();
 	let pos = $state('');
 	const PANEL_WIDTH = 440;
-	// The widest window where the box fills the bar, as in the style below.
-	const PHONE_MAX = 639;
 
 	const found = $derived(matchTitles(index, editing ? text : ''));
 	const count = $derived(found.shown.length + 1);
@@ -132,7 +108,7 @@
 			setTimeout(() => !editing && input?.select());
 		}
 		open = true;
-		firstUse();
+		if (!loaded) void store.read();
 	}
 	// After a pick the box keeps focus with the new name selected, so typing starts a new search.
 	$effect(() => {
@@ -188,9 +164,8 @@
 		const b = input.getBoundingClientRect();
 		const vh = window.innerHeight;
 		const vw = document.documentElement.clientWidth;
-		// As wide as the box at least, room for a long name, never past the window's edges. On a phone the box fills the
-		// bar, and the panel matches it.
-		const width = window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches ? b.width : Math.min(Math.max(b.width, PANEL_WIDTH), vw - 24);
+		// As wide as the box at least, room for a long name, never past the window's edges.
+		const width = Math.min(Math.max(b.width, PANEL_WIDTH), vw - 24);
 		const rtl = getComputedStyle(input).direction === 'rtl';
 		// Lined up with the box's start edge, or with its end edge when that keeps the panel on screen.
 		const fits = rtl ? b.right - width >= 8 : b.left + width <= vw - 8;
@@ -219,13 +194,14 @@
 	});
 </script>
 
-<span class="tf">
+<span class="tf" class:still={short && !editing}>
+	{#if short && !editing}<span class="short" aria-hidden="true">{chosen || (value ? placeholder : short)}</span>{/if}
 	<input
 		bind:this={input}
 		class="box"
 		type="text"
 		role="combobox"
-		aria-label={t('library.missingSubs.movieOrShow')}
+		aria-label={short ? `${short}: ${t('library.missingSubs.movieOrShow')}` : t('library.missingSubs.movieOrShow')}
 		aria-expanded={open}
 		aria-controls={open ? listId : undefined}
 		aria-autocomplete="list"
@@ -312,5 +288,12 @@
 	.note { margin: 0; padding: 8px 10px 4px; color: var(--text-muted); font: var(--t-footnote); }
 	.more { position: sticky; bottom: -6px; padding-bottom: 8px; background: var(--panel-bg); }
 	@media (pointer: coarse) { .opt { min-height: 44px; } }
-	@media (max-width: 639px) { .tf, .box { width: 100%; } }
+	.short { display: none; }
+	@media (max-width: 639px) {
+		.tf, .box { width: 100%; }
+		/* The box needs 16px on a phone, too wide for a place in a row: until something is typed it shows smaller text. */
+		.still .box { opacity: 0; }
+		.short { position: absolute; inset-inline: 5px 20px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 min(13px, 3.45vw)/1.3 var(--font-ui); pointer-events: none; }
+		.short:has(~ .clear) { inset-inline-end: 28px; }
+	}
 </style>

@@ -27,13 +27,12 @@ func TestPlexWatchlistOverHTTP(t *testing.T) {
 		_, _ = w.Write([]byte(`{"MediaContainer":{"size":1,"Metadata":[{"ratingKey":"k1","type":"movie","title":"Quiet Orchard","year":2022,"Guid":[{"id":"tmdb://900003"}]}]}}`))
 	}))
 	defer plex.Close()
-	wl := &requests.Watchlists{Asks: r.asks, Base: plex.URL, Token: func(_ context.Context, id int64) (string, error) {
+	r.wl.Asks, r.wl.Base, r.wl.Token = r.asks, plex.URL, func(_ context.Context, id int64) (string, error) {
 		if id == r.ana.id {
 			return "tok-ana", nil
 		}
 		return "", nil
-	}}
-	*r.wl = *wl
+	}
 	type view struct {
 		On, Linked    bool
 		Movies, Shows bool
@@ -73,7 +72,7 @@ func TestPlexWatchlistOverHTTP(t *testing.T) {
 	r.ana.call("POST", "/api/v1/my/plex-watchlist/check", "", 202)
 	// bo turns nothing on and is never read; turning off is always allowed.
 	r.bo.call("PUT", "/api/v1/my/plex-watchlist", `{"movies":false,"shows":false}`, 200)
-	if _, err := wl.Pass(ctx, r.ana.id); err != nil {
+	if _, err := r.wl.Pass(ctx, r.ana.id); err != nil {
 		t.Fatal(err)
 	}
 	v := get()

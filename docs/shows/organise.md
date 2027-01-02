@@ -88,6 +88,8 @@ With **Settings > Naming > Delete files at once** on, deleted and replaced files
 
 You should see a deleted show leave the Library. A deleted season or episode stays on the show page with **Keep up to date** off. Turn it back on whenever you want it.
 
+With a TMDB episode order chosen, the season buttons work on the episodes that order puts in the season. Episodes the order leaves out are still listed, but follow no season button: switch or delete them one at a time.
+
 | Option or case | What happens |
 | --- | --- |
 | Default | Every file stays on disk. |
@@ -115,7 +117,9 @@ Show Alerts name the show and episodes, like "In the Library: Copper Valley S01E
 
 ## Leftover files
 
-**Rescan folder** on a title's **Library** tab looks for new or moved files. Files that fill no episode, or are not the movie's file, show under **Leftover files**. **Match** one by hand, or choose **Leave alone**. Matching keeps the file where it is.
+**Scan folder** on a title's **Settings** tab looks for new or moved files. Files that fill no episode, or are not the movie's file, show under **Leftover files**. **Match** one by hand, or choose **Leave alone**. Matching keeps the file where it is. A scan does not take a trailer or other bonus video as the episode or movie: it stays under Leftover files. It goes by the same [words as watched folders](../library/folders.md), and then by the file's length. A video that plays at least two thirds of the listed running time is taken. When no running time is known, one that plays 4 minutes or more is taken. When the file's length cannot be read, one of 150 MB or more is taken. `-Extra` after a release's source and quality is the release group, not the word.
+
+A file can be left out because its season is numbered another way. A later scan links it when its name reads like `Show - S01E02 - Title` and the title fits that episode. Changing **Details from** starts that scan by itself. A show's files set to **Leave alone** stay out. With hands-off mode on, the scan waits.
 
 ## If it does not work
 

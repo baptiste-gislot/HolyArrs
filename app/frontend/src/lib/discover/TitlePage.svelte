@@ -37,7 +37,8 @@
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
 	import { savedDefaults } from '#lib/mediafiles/index.ts';
-	import { goto, replaceState, snapshot } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
+	import { keepPlace } from './keep-place.ts';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { theme as look, usePoster } from '#lib/accounts/index.ts';
@@ -69,21 +70,8 @@
 	// The one title page for a movie or show, wherever it is opened from (/title/<kind>/<tmdb> and /library/<id> both render it). Not in the Library: Add (people who manage it) or Ask (members). In the Library: the same page with its Library tab.
 	let { kind, tmdb, libraryId, backHref }: { kind: string; tmdb: string; libraryId?: number; backHref?: string } = $props();
 	let details = $state<TitleDetails | null>(null);
-	// Back from a person (or any page opened here) lands where the page was. Rows below the hero load late, so the scroll is restored as they arrive.
-	snapshot<number>({
-		capture: () => Math.round(scrollY),
-		restore: (y) => {
-			if (!y) return;
-			const until = Date.now() + 4000;
-			const put = () => {
-				if (document.documentElement.scrollHeight >= y + innerHeight) return scrollTo({ top: y, behavior: 'instant' });
-				if (Date.now() < until) requestAnimationFrame(put);
-				else scrollTo({ top: y, behavior: 'instant' });
-			};
-			put();
-			for (const ms of [300, 900]) setTimeout(() => Math.abs(scrollY - y) > 4 && document.documentElement.scrollHeight >= y + innerHeight && scrollTo({ top: y, behavior: 'instant' }), ms);
-		}
-	});
+	// Back from a person (or any page opened here) lands where the page was.
+	keepPlace();
 	let loading = $state(true);
 	let error = $state('');
 	let missing = $state(false);

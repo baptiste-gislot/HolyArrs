@@ -143,7 +143,7 @@ test('Import files by hand: Change matches a wrongly named file to another Libra
 	await expect(page).toHaveURL(new RegExp(`/library/${right}$`));
 	await page.getByRole('tab', { name: 'Library' }).click();
 	const pane = page.getByTestId('lib-pane');
-	await expect(pane).toContainText('In library');
+	await expect(pane).toContainText('In your library');
 	await expect(pane).toContainText(basename(target));
 });
 
@@ -232,14 +232,14 @@ test("Import files by hand from a movie's own page: every video is that movie, w
 	for (const row of await rows.all()) await expect(row.locator('.match')).toContainText('Ochre Bandstand (2012)');
 	await expect(rows.filter({ hasText: basename(big) }).getByRole('checkbox')).toBeChecked();
 	await expect(rows.filter({ hasText: 'disc-rip.mkv' }).getByRole('checkbox')).not.toBeChecked();
-	await expect(rows.filter({ hasText: 'disc-rip.mkv' })).toContainText('Another file goes to the same place.');
+	await expect(rows.filter({ hasText: 'disc-rip.mkv' })).toContainText('Another file goes to this movie.');
 	// A place holds one file: ticking the other one swaps them.
 	await rows.filter({ hasText: 'disc-rip.mkv' }).getByRole('checkbox').check();
 	await expect(rows.filter({ hasText: basename(big) }).getByRole('checkbox')).not.toBeChecked();
 	await rows.filter({ hasText: basename(big) }).getByRole('checkbox').check();
 	await expect(rows.filter({ hasText: 'disc-rip.mkv' }).getByRole('checkbox')).not.toBeChecked();
 	await expect(rows.filter({ hasText: 'ochre-trailer.mkv' }).getByRole('checkbox')).not.toBeChecked();
-	await expect(rows.filter({ hasText: 'ochre-trailer.mkv' })).toContainText('an extra, not the full video');
+	await expect(rows.filter({ hasText: 'ochre-trailer.mkv' })).toContainText('named as a bonus video');
 
 	const [res] = await importTicked(page, 'Import 1 file');
 	expect(res.outcome, res.error).toBe('placed');

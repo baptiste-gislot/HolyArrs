@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 )
 
@@ -469,6 +471,76 @@ func (t *TMDB) SeasonText(ctx context.Context, tmdbID string, season int, lang s
 	return out, nil
 }
 
+// SeasonName is one episode of a season with its air day, its English name,
+// its name in an app language ("" when it has none) and its number.
+type SeasonName struct {
+	AirDay, English, Name string
+	Number                int
+}
+
+var reNameNumber = regexp.MustCompile(`\d+`)
+
+// untranslated says a translated episode name is TMDB's filler for one it
+// has no name for: a count, or one word (or lone characters) beside the
+// episode's own number ("Episodio 2").
+func untranslated(name string, number int) bool {
+	if releasename.CountsOnly(name, number) {
+		return true
+	}
+	clean := releasename.CleanName(name)
+	digits := reNameNumber.FindAllString(clean, -1)
+	if len(digits) != 1 || digits[0] != strconv.Itoa(number) {
+		return false
+	}
+	// CleanName splits words of some scripts, such as Hindi, at their vowel signs.
+	if len(strings.Fields(reNameNumber.ReplaceAllString(name, " "))) <= 1 {
+		return true
+	}
+	words := strings.Fields(reNameNumber.ReplaceAllString(clean, " "))
+	return len(words) <= 1 || !slices.ContainsFunc(words, func(w string) bool { return len([]rune(w)) > 1 })
+}
+
+// SeasonNames pairs a season's English episodes with their names in lang,
+// by TMDB episode id: the two answers are kept apart and may differ in age.
+func (t *TMDB) SeasonNames(ctx context.Context, tmdbID string, season int, lang string) ([]SeasonName, error) {
+	if lang == "" || lang == "en" {
+		return nil, nil
+	}
+	n, err := strconv.ParseInt(tmdbID, 10, 64)
+	if err != nil || n <= 0 || season < 0 || season > 999 {
+		return nil, ErrNotFound
+	}
+	path := "/tv/" + strconv.FormatInt(n, 10) + "/season/" + strconv.Itoa(season)
+	// The same read a show's refresh from TMDB makes, so it may be kept already.
+	english, err := t.seasonEpisodes(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	b, err := t.get(ctx, path, url.Values{"language": {TMDBLanguage(lang)}})
+	if err != nil {
+		return nil, err
+	}
+	var res tmdbSeasonEpisodes
+	if err := json.Unmarshal(b, &res); err != nil {
+		return nil, fmt.Errorf("TMDB: odd answer: %w", err)
+	}
+	names := map[int64]string{}
+	for _, e := range res.Episodes {
+		if x := strings.TrimSpace(e.Name); !untranslated(x, e.Number) {
+			names[e.ID] = x
+		}
+	}
+	out := make([]SeasonName, 0, len(english.Episodes))
+	for _, e := range english.Episodes {
+		x := SeasonName{English: e.Name, Name: names[e.ID], Number: e.Number}
+		if e.AirDate != nil {
+			_, x.AirDay = dayStart(*e.AirDate)
+		}
+		out = append(out, x)
+	}
+	return out, nil
+}
+
 // Texter reads a title's kept text in an app language.
 type Texter interface {
 	KeptText(ctx context.Context, kind, tmdbID, lang string) (TitleText, bool)
@@ -516,6 +588,11 @@ func KeptNames(ctx context.Context, p Provider, refs [][2]string, lang string) m
 // SeasonTexter reads a season's episode texts in an app language.
 type SeasonTexter interface {
 	SeasonText(ctx context.Context, tmdbID string, season int, lang string) (map[int]TitleText, error)
+}
+
+// SeasonNamer reads a season's episode names with their air days.
+type SeasonNamer interface {
+	SeasonNames(ctx context.Context, tmdbID string, season int, lang string) ([]SeasonName, error)
 }
 
 // SeasonTexterFor returns the season text surface selected for ctx.

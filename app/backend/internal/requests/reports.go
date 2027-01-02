@@ -147,6 +147,8 @@ func (s *Service) Report(ctx context.Context, p Person, in ReportInput) (ReportV
 	if in.ItemID == 0 && t.Kind == "movie" {
 		_ = db.QueryRowContext(ctx, reportSQL2, t.ID).Scan(&in.ItemID)
 	}
+	byOrder := t.FollowsOrder()
+	seasonOK := false // the episode chosen gave the season
 	if in.ItemID != 0 {
 		var it mediafiles.Item
 		if err := database.Get(ctx, db, "items", in.ItemID, &it); errors.Is(err, database.ErrNotFound) || (err == nil && it.TitleID != t.ID) {
@@ -155,10 +157,11 @@ func (s *Service) Report(ctx context.Context, p Person, in ReportInput) (ReportV
 			return ReportView{}, err
 		}
 		if it.Kind == "episode" && it.Numbers.Season != nil {
-			if in.Season != nil && *in.Season != *it.Numbers.Season {
+			season, _ := it.PageNumbers(byOrder)
+			if in.Season != nil && *in.Season != season {
 				return ReportView{}, ErrReportPart
 			}
-			in.Season = it.Numbers.Season
+			in.Season, seasonOK = &season, true
 		}
 		if it.Kind == "track" && it.PartID != nil {
 			if in.AlbumID != 0 && in.AlbumID != *it.PartID {
@@ -172,12 +175,14 @@ func (s *Service) Report(ctx context.Context, p Person, in ReportInput) (ReportV
 		if t.Kind != "show" {
 			return ReportView{}, ErrReportPart
 		}
-		var n int
-		if err := db.QueryRowContext(ctx, reportSQL3, t.ID, *in.Season).Scan(&n); err != nil {
-			return ReportView{}, err
-		}
-		if n == 0 {
-			return ReportView{}, ErrReportPart
+		if !seasonOK {
+			its, err := mediafiles.OrderSeasonItems(ctx, db, t.ID, *in.Season, byOrder)
+			if err != nil {
+				return ReportView{}, err
+			}
+			if len(its) == 0 {
+				return ReportView{}, ErrReportPart
+			}
 		}
 		r.Season = in.Season
 	}
@@ -449,6 +454,10 @@ func (s *Service) ReportViews(ctx context.Context, where string, args ...any) ([
 			var it mediafiles.Item
 			if database.Get(ctx, db, "items", *r.ItemID, &it) == nil {
 				v.Episode, v.Track = it.Numbers.Episode, it.Numbers.Track
+				if it.Kind == "episode" && it.Numbers.Season != nil && it.Numbers.Episode != nil {
+					season, episode := it.PageNumbers(t.FollowsOrder())
+					v.Season, v.Episode = &season, &episode
+				}
 				if it.Name != nil {
 					v.ItemName = *it.Name
 				}

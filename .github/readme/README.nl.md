@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> is één zelfgehoste app voor je series, films en muziek.<br>Blader als in een streamingapp, vraag aan wat je wilt, en de rest regelt de app.</p>
 
-<p align="center"><b>Ongeveer 16.1 MB downloaden · ongeveer 93 MiB RAM in rust bij een verse installatie · amd64, arm64, armv7</b><br><sub>De zes apps die ze vervangt, zijn samen 685.0 MB groot.</sub></p>
+<p align="center"><b>Ongeveer 19.8 MB downloaden · ongeveer 93 MiB RAM in rust bij een verse installatie · amd64, arm64, armv7</b><br><sub>De zes apps die ze vervangt, zijn samen 697.1 MB groot.</sub></p>
 
 <p align="center"><a href="#quick-start">Snelstart</a> · <a href="#why">Waarom</a> · <a href="#what-it-does">Wat het doet</a> · <a href="#moving">Overstappen van andere apps</a> · <a href="#manual">De handleiding</a> · <a href="#help">Hulp</a></p>
 
@@ -100,10 +100,10 @@ Dus heb ik hem gebouwd.
 
 | App | Download (amd64) | RAM in rust | Klaar in |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr en Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr en Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Ongeveer 43 keer kleiner, 8.5 keer minder RAM en klaar in een halve seconde. Downloadgrootte zoals Docker Hub die toont (images van linuxserver.io, amd64), gemeten op 2026-11-13. RAM en opstarttijd gemeten op 2026-12-06 op nieuwe installaties, HolyArrs 1.3.28.</sub>
+<sub>Ongeveer 35 keer kleiner, 8.5 keer minder RAM en klaar in een halve seconde. Downloadgrootte zoals Docker Hub die toont (images van linuxserver.io, amd64), gemeten op 2027-01-01. RAM en opstarttijd gemeten op 2026-12-06 op nieuwe installaties, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Iemand vraagt een titel aan. HolyArrs doorzoekt je indexers, kiest met je kwalit
 | 🔌 **API voor eerdere apps** | Seerr, Prowlarr, Bazarr, Unpackerr en Homepage blijven werken zodra je dat aanzet. |
 | 🗝️ **Geen API-sleutels nodig** | Titels, artwork en hitlijsten komen van de metadataserver van HolyArrs. Je eigen sleutels of server werken ook. |
 | 🔒 **Versleutelde sleutels** | Opgeslagen wachtwoorden en sleutels zijn vergrendeld met een hoofdsleutel die in je configuratiemap staat. |
-| 🪶 **Piepklein** | Een image van ongeveer 16.1 MB met alleen HolyArrs erin. |
+| 🪶 **Piepklein** | Een image van ongeveer 19.8 MB met alleen HolyArrs erin. |
 
 <details>
 <summary><b>Bekijk elke pagina in beweging</b></summary>

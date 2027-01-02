@@ -33,11 +33,11 @@ func anotherAlbum(ctx context.Context, db *sql.DB, lie string, cands []Candidate
 	if lie != "" || len(items) == 0 || items[0].Kind != "track" || items[0].PartID == nil {
 		return lie
 	}
-	ours, theirs, err := namesakeIDs(ctx, db, *items[0].PartID)
+	ours, album, theirs, err := namesakeIDs(ctx, db, *items[0].PartID)
 	if err != nil || theirs == nil {
 		return ""
 	}
-	t := AlbumTarget{}
+	t := AlbumTarget{Album: album}
 	if readTags {
 		t.Tags = tags.ReadFile
 	}
@@ -100,16 +100,16 @@ func anotherAlbum(ctx context.Context, db *sql.DB, lie string, cands []Candidate
 	return ""
 }
 
-// namesakeIDs reads the MusicBrainz id of an album and those of the artist's
+// namesakeIDs reads the MusicBrainz id and name of an album and the ids of the artist's
 // other albums with the same name; theirs is nil when there are none.
-func namesakeIDs(ctx context.Context, db *sql.DB, partID int64) (ours string, theirs map[string]bool, err error) {
+func namesakeIDs(ctx context.Context, db *sql.DB, partID int64) (ours, name string, theirs map[string]bool, err error) {
 	var p mediafiles.Part
 	if err := mediafiles.LoadPart(ctx, db, partID, &p); err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
 	albums, err := mediafiles.AlbumPartsOfTitle(ctx, db, p.TitleID)
 	if err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
 	ours, want := strings.ToLower(p.SourceIDs["musicbrainz"]), releasename.CleanName(p.Name)
 	for _, o := range albums {
@@ -125,5 +125,5 @@ func namesakeIDs(ctx context.Context, db *sql.DB, partID int64) (ours string, th
 			theirs[id] = true
 		}
 	}
-	return ours, theirs, nil
+	return ours, p.Name, theirs, nil
 }

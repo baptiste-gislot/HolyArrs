@@ -69,7 +69,12 @@ func TestManualLinkLocalBypasses(t *testing.T) {
 	if hits != 0 {
 		t.Fatalf("another local address was reached %d times", hits)
 	}
-	out, err := q.AddTorrents(context.Background(), AddBatch{Links: []string{"http://LocalHost.:" + ou.Port() + "/a.torrent"}, AllowLocal: true, LocalHosts: hosts})
+	// A final dot is the same name to the policy. It is not dialed: whether it
+	// resolves depends on the system (Go on Linux does not find "localhost.").
+	if got := sourceLocalHost("http://LocalHost.:"+ou.Port()+"/a.torrent", true); !hosts[got] {
+		t.Fatalf("the Source's own name with a final dot: %q", got)
+	}
+	out, err := q.AddTorrents(context.Background(), AddBatch{Links: []string{"http://LocalHost:" + ou.Port() + "/a.torrent"}, AllowLocal: true, LocalHosts: hosts})
 	if err != nil || out.Added != 1 {
 		t.Fatalf("the Source's own name in another case: %+v %v", out, err)
 	}

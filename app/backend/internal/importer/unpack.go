@@ -148,23 +148,23 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 	if filepath.Clean(parent) != filepath.Clean(root) {
 		parent = filepath.Dir(parent)
 	}
-	tmp := filepath.Join(parent, fmt.Sprintf(".holyarrs-unpack-%d", downloadID))
+	tmp := filepath.Join(parent, unpackName(downloadID))
 	if !dryRun {
 		unpacking.Store(downloadID, unpackWork{tmp, total})
 	}
-	cleanup = func() { _ = os.RemoveAll(tmp) }
+	cleanup = func() { _ = removeUnpack(tmp) }
 	if keep {
 		// A plugin is to look at the files before the import: the unpack
 		// stays for it and for the import that follows.
 		cleanup = noop
 	}
 	done := filepath.Join(tmp, unpackDone)
-	if _, err := os.Stat(done); err == nil {
+	if reusableUnpack(ctx, tmp) {
 		if extra, err := scanUnpacked(tmp); err == nil && len(extra) > 0 {
 			return extra, cleanup, ""
 		}
 	}
-	_ = os.RemoveAll(tmp) // what a run cut short left there is no used space
+	_ = removeUnpack(tmp) // what a run cut short left there is no used space
 	if !rules.SkipFreeSpaceCheck {
 		if err := CheckSpaceMin(parent, total, rules.MinFreeMB); err != nil {
 			return nil, noop, whyNoSpace
@@ -181,6 +181,7 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 		cleanup()
 		return nil, noop, why
 	}
+	markUnpack(ctx, tmp)
 	for i, s := range sets {
 		dest := filepath.Join(tmp, fmt.Sprintf("set%d", i))
 		if err := os.MkdirAll(dest, 0o777); err != nil {
@@ -236,7 +237,7 @@ func scanUnpacked(tmp string) ([]Candidate, error) {
 	}
 	out := all[:0]
 	for _, c := range all {
-		if filepath.Base(c.Path) != unpackDone {
+		if name := filepath.Base(c.Path); name != unpackDone && name != unpackOwner {
 			out = append(out, c)
 		}
 	}
@@ -308,22 +309,22 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 	if filepath.Clean(parent) != filepath.Clean(root) {
 		parent = filepath.Dir(parent)
 	}
-	tmp := filepath.Join(parent, fmt.Sprintf(".holyarrs-unpack-%d", downloadID))
+	tmp := filepath.Join(parent, unpackName(downloadID))
 	if !dryRun {
 		unpacking.Store(downloadID, unpackWork{tmp, 0})
 	}
-	cleanup := func() { _ = os.RemoveAll(tmp) }
+	cleanup := func() { _ = removeUnpack(tmp) }
 	if checkPlanFrom(ctx) {
 		// As for RAR: the plugin looks at these files and the import reuses them.
 		cleanup = noop
 	}
 	done := filepath.Join(tmp, unpackDone)
-	if _, err := os.Stat(done); err == nil {
+	if reusableUnpack(ctx, tmp) {
 		if extra, err := scanUnpacked(tmp); err == nil && len(extra) > 0 {
 			return extra, cleanup, ""
 		}
 	}
-	_ = os.RemoveAll(tmp) // what a run cut short left there is no used space
+	_ = removeUnpack(tmp) // what a run cut short left there is no used space
 	if !rules.SkipFreeSpaceCheck {
 		if err := CheckSpaceMin(parent, total, rules.MinFreeMB); err != nil {
 			return nil, noop, whyNoSpace
@@ -337,9 +338,10 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 		}
 	}
 	fail := func(why string) ([]Candidate, func(), string) {
-		_ = os.RemoveAll(tmp)
+		_ = removeUnpack(tmp)
 		return nil, noop, why
 	}
+	markUnpack(ctx, tmp)
 	for i, first := range firsts {
 		dest := filepath.Join(tmp, fmt.Sprintf("set%d", i))
 		if err := os.MkdirAll(dest, 0o777); err != nil {
@@ -384,7 +386,49 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 
 var extractOther = archive.Extract
 
-func unpackName(downloadID int64) string { return fmt.Sprintf(".holyarrs-unpack-%d", downloadID) }
+// inUnpack says whether p lies in an unpack.
+func inUnpack(p string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(p), "/"), func(part string) bool {
+		return strings.HasPrefix(part, unpackPrefix)
+	})
+}
+
+// removeUnpack removes an unpack with its owner file and the folder last, so
+// one cut off half way still says whose it is and is finished later.
+func removeUnpack(dir string) error {
+	// A link or a file of that name is removed as itself, never read through.
+	if fi, err := os.Lstat(dir); err == nil && fi.IsDir() {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			return err
+		}
+		var failed error
+		for _, e := range ents {
+			if e.Name() != unpackOwner {
+				failed = errors.Join(failed, os.RemoveAll(filepath.Join(dir, e.Name())))
+			}
+		}
+		if failed != nil {
+			return failed
+		}
+	}
+	return os.RemoveAll(dir)
+}
+
+// reusableUnpack says whether a finished unpack in dir may stand for this
+// download: not one another download made.
+func reusableUnpack(ctx context.Context, dir string) bool {
+	mark, _ := ctx.Value(unpackOwnerKey{}).(string)
+	if _, err := os.Stat(filepath.Join(dir, unpackDone)); err != nil {
+		return false
+	}
+	b, err := os.ReadFile(filepath.Join(dir, unpackOwner))
+	return errors.Is(err, fs.ErrNotExist) || err == nil && (mark == "" || string(b) == mark)
+}
+
+const unpackPrefix = ".holyarrs-unpack-"
+
+func unpackName(downloadID int64) string { return fmt.Sprintf(unpackPrefix+"%d", downloadID) }
 
 // waitsInUnpack says whether a file a person still has to place lies in the
 // download's unpack: a video no episode fits, or, where the plugin put its own
@@ -399,10 +443,10 @@ func waitsInUnpack(imp *mediafiles.Import, downloadID int64) bool {
 // import does not follow (held or turned down) or took a plugin's files.
 func dropUnpack(root string, downloadID int64) {
 	name := unpackName(downloadID)
-	_ = os.RemoveAll(filepath.Join(root, name))
+	_ = removeUnpack(filepath.Join(root, name))
 	// Read, not matched with a pattern: release folders have brackets in their names.
 	inside, _ := os.ReadDir(root)
 	for _, e := range inside {
-		_ = os.RemoveAll(filepath.Join(root, e.Name(), name))
+		_ = removeUnpack(filepath.Join(root, e.Name(), name))
 	}
 }

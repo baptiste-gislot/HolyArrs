@@ -105,9 +105,15 @@ test("Movie editions: a Director's Cut checked on the Library tab renames the fi
 	await expect(step).toHaveCount(1);
 	await expect(step.locator('.old')).toContainText(basename(before));
 	await expect(step.locator('.new')).toContainText(tag);
-	await dialog.getByRole('button', { name: 'Rename 1 file' }).click();
+	// A subtitle can arrive between the preview and the press; the app then says the files
+	// changed and shows a new preview, and the person presses again.
+	const rename = dialog.getByRole('button', { name: 'Rename 1 file' });
+	await rename.click();
 	// The rename runs as a job; wait for the old file to go (its toast can be stacked behind a newer alert).
-	await expect.poll(() => existsSync(before), { timeout: 30_000 }).toBe(false);
+	await expect(async () => {
+		if (await dialog.getByText('Files changed, so nothing was renamed').isVisible()) await rename.click({ timeout: 2_000 });
+		expect(existsSync(before)).toBe(false);
+	}).toPass({ timeout: 30_000 });
 
 	// On disk: one video in the movie's folder, named Title (Year) … {edition-Director's Cut}.mkv.
 	const names = readdirSync(folder).filter((n) => n.endsWith('.mkv'));

@@ -225,7 +225,10 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 						has = has || t.hasFile
 					}
 				}
-				_, vs := s.judgeAlbum(ctx, set, []found{f}, false, false, rules)
+				_, vs, err := s.judgeAlbum(ctx, set, []found{f}, false, false, rules)
+				if err != nil {
+					return out, 0, err
+				}
 				// Only the album the name is for is shown.
 				if matchFailed(vs[0]) {
 					continue

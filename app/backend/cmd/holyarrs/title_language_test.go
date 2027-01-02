@@ -50,10 +50,10 @@ func languageTMDB(t *testing.T, hits *atomic.Int32) *metadata.TMDB {
 			_, _ = w.Write([]byte(`{"id":21,"name":"Twenty-one","overview":"Show story","seasons":[{"season_number":1,"episode_count":2}]}`))
 		case "/3/tv/21/season/1":
 			if r.URL.Query().Get("language") == "es-ES" {
-				_, _ = w.Write([]byte(`{"episodes":[{"episode_number":1,"name":"Piloto","overview":"Empieza"},{"episode_number":2,"name":"Episodio 2","overview":""}]}`))
+				_, _ = w.Write([]byte(`{"episodes":[{"id":1,"episode_number":1,"name":"Piloto","overview":"Empieza"},{"id":2,"episode_number":2,"name":"Episodio 2","overview":""}]}`))
 				return
 			}
-			_, _ = w.Write([]byte(`{"episodes":[{"episode_number":1,"name":"Pilot","overview":"It starts","runtime":42},{"episode_number":2,"name":"Two","overview":"It goes on"}]}`))
+			_, _ = w.Write([]byte(`{"episodes":[{"id":1,"episode_number":1,"name":"Pilot","air_date":"2024-01-01","overview":"It starts","runtime":42},{"id":2,"episode_number":2,"name":"Two","air_date":"2024-01-08","overview":"It goes on"}]}`))
 		default:
 			w.WriteHeader(404)
 		}

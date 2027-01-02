@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> seriallaringiz, filmlaringiz va musiqangiz uchun bitta self-hosted ilova.<br>Striming ilovasidagidek ko‘zdan kechiring, xohlaganingizni so‘rang, qolganini u o‘zi hal qiladi.</p>
 
-<p align="center"><b>Yuklab olish taxminan 16.1 MB · yangi o‘rnatishda bo‘sh turganda taxminan 93 MiB RAM · amd64, arm64, armv7</b><br><sub>U almashtiradigan oltita ilova birgalikda 685.0 MB yuklab olinadi.</sub></p>
+<p align="center"><b>Yuklab olish taxminan 19.8 MB · yangi o‘rnatishda bo‘sh turganda taxminan 93 MiB RAM · amd64, arm64, armv7</b><br><sub>U almashtiradigan oltita ilova birgalikda 697.1 MB yuklab olinadi.</sub></p>
 
 <p align="center"><a href="#quick-start">Tez boshlash</a> · <a href="#why">Nega</a> · <a href="#what-it-does">Nima qiladi</a> · <a href="#moving">Boshqa ilovalardan o‘tish</a> · <a href="#manual">Qo‘llanma</a> · <a href="#help">Yordam</a></p>
 
@@ -101,10 +101,10 @@ Shuning uchun uni yaratdim.
 
 | Ilova | Yuklab olish (amd64) | Bo‘sh holatda RAM | Tayyor bo‘lish |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr va Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr va Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Taxminan 43 marta kichikroq, 8.5 marta kam RAM va yarim soniyada tayyor. Yuklab olish hajmi Docker Hub’da ko‘rsatilganidek (linuxserver.io imijlari, amd64), 2026-11-13 da o‘lchangan. RAM va ishga tushish 2026-12-06 da yangi o‘rnatishlarda o‘lchangan, HolyArrs 1.3.28.</sub>
+<sub>Taxminan 35 marta kichikroq, 8.5 marta kam RAM va yarim soniyada tayyor. Yuklab olish hajmi Docker Hub’da ko‘rsatilganidek (linuxserver.io imijlari, amd64), 2027-01-01 da o‘lchangan. RAM va ishga tushish 2026-12-06 da yangi o‘rnatishlarda o‘lchangan, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Kimdir sarlavha so‘raydi. HolyArrs indekserlaringizda qidiradi, sifat qoidalar
 | 🔌 **Eski ilovalar API’si** | Uni yoqsangiz, Seerr, Prowlarr, Bazarr, Unpackerr va Homepage ishlashda davom etadi. |
 | 🗝️ **API kalitlari kerak emas** | Sarlavhalar, rasmlar va reytinglar HolyArrs metadata serveridan keladi. O‘z kalitlaringiz yoki serveringiz ham ishlaydi. |
 | 🔒 **Shifrlangan kalitlar** | Saqlangan parollar va kalitlar config papkangizdagi asosiy kalit bilan qulflangan. |
-| 🪶 **Juda kichik** | Ichida faqat HolyArrs bo‘lgan taxminan 16.1 MB imij. |
+| 🪶 **Juda kichik** | Ichida faqat HolyArrs bo‘lgan taxminan 19.8 MB imij. |
 
 <details>
 <summary><b>Har bir sahifani harakatda ko‘ring</b></summary>

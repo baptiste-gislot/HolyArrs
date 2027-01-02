@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -83,17 +85,8 @@ func (s *Service) TickEpisode(ctx context.Context, itemID int64, keep bool, by d
 			if err := wakeShowTx(tx, &t, ts, who); err != nil {
 				return err
 			}
-			var on bool
-			if err := tx.QueryRow("SELECT keep_up_to_date FROM parts WHERE id = ?", *it.PartID).Scan(&on); err != nil {
+			if err := wakePartTx(tx, *it.PartID, ts, who); err != nil {
 				return err
-			}
-			if !on {
-				if _, err := tx.Exec("UPDATE parts SET keep_up_to_date = 1, updated_at = ?, updated_by = ? WHERE id = ?", ts, who, *it.PartID); err != nil {
-					return err
-				}
-				if _, err := tx.Exec("UPDATE items SET keep_up_to_date = 0, updated_at = ?, updated_by = ? WHERE part_id = ? AND kind = 'episode' AND keep_up_to_date = 1", ts, who, *it.PartID); err != nil {
-					return err
-				}
 			}
 		}
 		if _, err := tx.Exec("UPDATE items SET keep_up_to_date = ?, updated_at = ?, updated_by = ? WHERE id = ?", keep, ts, who, itemID); err != nil {
@@ -117,8 +110,23 @@ func (s *Service) TickEpisode(ctx context.Context, itemID int64, keep bool, by d
 	return it, nil
 }
 
+// wakePartTx turns on a stored season that is off, without the ticks it may
+// still hold: only what is ticked next wakes with it.
+func wakePartTx(tx *sql.Tx, partID int64, ts, who string) error {
+	var on bool
+	if err := tx.QueryRow("SELECT keep_up_to_date FROM parts WHERE id = ?", partID).Scan(&on); err != nil || on {
+		return err
+	}
+	if _, err := tx.Exec("UPDATE parts SET keep_up_to_date = 1, updated_at = ?, updated_by = ? WHERE id = ?", ts, who, partID); err != nil {
+		return err
+	}
+	_, err := tx.Exec("UPDATE items SET keep_up_to_date = 0, updated_at = ?, updated_by = ? WHERE part_id = ? AND kind = 'episode' AND keep_up_to_date = 1", ts, who, partID)
+	return err
+}
+
 // TickSeason switches one season and all its episodes on a show's page,
-// with the show following as in TickEpisode.
+// with the show following as in TickEpisode. The number is the one the
+// page shows: TMDB's season, or the chosen episode order's season.
 func (s *Service) TickSeason(ctx context.Context, titleID int64, number int, keep bool, by domain.Actor) error {
 	var t mediafiles.Title
 	err := s.Store.Write(ctx, recheckAfter(ctx, &titleID, by, func(tx *sql.Tx) error {
@@ -128,13 +136,16 @@ func (s *Service) TickSeason(ctx context.Context, titleID int64, number int, kee
 		if t.Kind != "show" {
 			return library.ErrNotShow
 		}
+		ts, who := database.FormatTime(s.Clock()), library.ActorText(by)
+		if t.FollowsOrder() {
+			return tickOrderSeasonTx(ctx, tx, &t, number, keep, ts, who)
+		}
 		var partID int64
 		if err := tx.QueryRow("SELECT id FROM parts WHERE title_id = ? AND kind = 'season' AND number = ?", titleID, number).Scan(&partID); errors.Is(err, sql.ErrNoRows) {
 			return library.ErrNoSuchSeason
 		} else if err != nil {
 			return err
 		}
-		ts, who := database.FormatTime(s.Clock()), library.ActorText(by)
 		if keep {
 			if err := wakeShowTx(tx, &t, ts, who); err != nil {
 				return err
@@ -159,4 +170,71 @@ func (s *Service) TickSeason(ctx context.Context, titleID int64, number int, kee
 		Summary: fmt.Sprintf("%s season %d: Keep up to date %s", t.Name, number, word), Data: map[string]any{"season": number, "keep_up_to_date": keep},
 		GroupKey: library.GroupKey(titleID)})
 	return nil
+}
+
+// tickOrderSeasonTx switches the episodes of one season of the chosen
+// order. One stored TMDB season can hold many of those seasons, so only
+// this order season's episodes change. A stored season stays on while any
+// of its episodes are kept, because a search needs the stored season on.
+func tickOrderSeasonTx(ctx context.Context, tx *sql.Tx, t *mediafiles.Title, number int, keep bool, ts, who string) error {
+	its, err := mediafiles.OrderSeasonItems(ctx, tx, t.ID, number, true)
+	if err != nil {
+		return err
+	}
+	var ids, parts []int64
+	for _, it := range its {
+		ids = append(ids, it.ID)
+		if it.PartID != nil && !slices.Contains(parts, *it.PartID) {
+			parts = append(parts, *it.PartID)
+		}
+	}
+	if len(ids) == 0 {
+		return tickEmptySpecialsTx(tx, t, number, keep, ts, who)
+	}
+	if keep {
+		if err := wakeShowTx(tx, t, ts, who); err != nil {
+			return err
+		}
+		for _, partID := range parts {
+			if err := wakePartTx(tx, partID, ts, who); err != nil {
+				return err
+			}
+		}
+	}
+	args := []any{keep, ts, who}
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	if _, err := tx.Exec("UPDATE items SET keep_up_to_date = ?, updated_at = ?, updated_by = ? WHERE id IN ("+
+		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+")", args...); err != nil {
+		return err
+	}
+	if keep {
+		return nil
+	}
+	for _, partID := range parts {
+		if err := sleepShowTx(tx, t.ID, partID, ts, who); err != nil {
+			return err
+		}
+	}
+	return sleepShowTx(tx, t.ID, 0, ts, who)
+}
+
+// tickEmptySpecialsTx switches a specials season the source lists with no
+// episodes yet. Any other season with none is not there.
+func tickEmptySpecialsTx(tx *sql.Tx, t *mediafiles.Title, number int, keep bool, ts, who string) error {
+	if number != 0 {
+		return library.ErrNoSuchSeason
+	}
+	res, err := tx.Exec("UPDATE parts SET keep_up_to_date = ?, updated_at = ?, updated_by = ? WHERE title_id = ? AND kind = 'season' AND number = 0", keep, ts, who, t.ID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return errors.Join(err, library.ErrNoSuchSeason)
+	}
+	if keep {
+		return wakeShowTx(tx, t, ts, who)
+	}
+	return sleepShowTx(tx, t.ID, 0, ts, who)
 }

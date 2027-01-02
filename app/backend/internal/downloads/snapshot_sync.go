@@ -18,12 +18,12 @@ import (
 // Reader timings.
 const (
 	callTimeout = 4 * time.Second // deadline of one read
-	// sabFullTimeout is a SABnzbd read that pages the whole finished list, up
-	// to 25 pages on a big history. Later reads use callTimeout.
-	sabFullTimeout = 30 * time.Second
-	kickDebounce   = 1 * time.Second   // a kick reads at most this soon after the last read
-	widenCap       = 300 * time.Second // failures widen the cadence up to this
-	flushTimeout   = 5 * time.Second   // FinalFlush's own deadline
+	// fullTimeout is a read of the whole finished list: SABnzbd's first one, up
+	// to 25 pages on a big history, and every one of NZBGet's.
+	fullTimeout  = 30 * time.Second
+	kickDebounce = 1 * time.Second   // a kick reads at most this soon after the last read
+	widenCap     = 300 * time.Second // failures widen the cadence up to this
+	flushTimeout = 5 * time.Second   // FinalFlush's own deadline
 )
 
 // SettingSABOutside is the settings key for showing Usenet items HolyArrs
@@ -500,6 +500,9 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 	defer s.Store.Running(id, false)
 	fails := 0
 	var last time.Time
+	// took is how long the last good read ran. The wait is never shorter, so a
+	// slow client gets a rest and its last read stays fresh through the next one.
+	var took time.Duration
 	wait := time.Duration(0)
 	for {
 		if wait > 0 {
@@ -536,6 +539,7 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 			// per its own interval.
 			every = s.Manager.Interval(n)
 		}
+		every = max(every, took)
 		s.Store.SetFloor(id, every)
 		last = s.now()
 		num := s.beginRead(id)
@@ -546,10 +550,11 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 		switch {
 		case err == nil:
 			fails = 0
+			took = s.now().Sub(last)
 			// Recompute from the new items, so a torrent that just started
 			// moving speeds up the next wait at once.
 			if !s.Store.Meta(id).Fallback {
-				every = s.cadence(d, n)
+				every = max(s.cadence(d, n), took)
 				s.Store.SetFloor(id, every)
 			}
 		case errors.Is(err, ErrAuth):
@@ -632,11 +637,11 @@ func (s *Sync) cadence(d domain.Downloader, n int) time.Duration {
 	return Cadence(d.Adapter, n, s.Store.Viewer(), outside, s.Manager.Interval(1), s.Manager.Interval(0))
 }
 
-// readBudget returns one read's deadline, longer for SABnzbd's first full
-// read.
+// readBudget returns one read's deadline, longer for a read of the whole
+// finished list.
 func readBudget(d domain.Downloader, sabs *SabCursors) time.Duration {
-	if d.Adapter == "sabnzbd" && sabs.NeedsFull(d.ID) {
-		return sabFullTimeout
+	if d.Adapter == "nzbget" || d.Adapter == "sabnzbd" && sabs.NeedsFull(d.ID) {
+		return fullTimeout
 	}
 	return callTimeout
 }

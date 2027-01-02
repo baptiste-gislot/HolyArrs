@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
@@ -22,8 +23,9 @@ const missingWaitDays = 30
 func outOfSight(ctx context.Context, db Reader, lf mediafiles.LibraryFolder, f mediafiles.File, now time.Time) error {
 	full := filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath))
 	_, err := os.Stat(full) // through a link, as the rescan looks
+	folder, rel, _ := strings.Cut(f.RelativePath, "/")
 	switch {
-	case f.LeftoverReason != nil && *f.LeftoverReason == "extra":
+	case f.LeftoverReason != nil && *f.LeftoverReason == "extra" && movieExtraIn(folder, rel):
 		return nil // a trailer or featurette is never the movie itself
 	case f.State != "missing" && err != nil:
 		return fmt.Errorf("a file of it cannot be seen: %w", err)

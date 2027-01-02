@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> yek sepan e ji bo rêzefîlm, fîlm û muzîka te, û li ser servera te bi xwe dixebite.<br>Wek li platformeke dîjîtal çav li berheman bigerîne, çi dixwazî bixwaze, karê mayî ew dike.</p>
 
-<p align="center"><b>Daxistin bi qasî 16.1 MB · di sazkirineke nû de, dema ku bêkar e, bi qasî 93 MiB RAM · amd64, arm64, armv7</b><br><sub>Daxistina şeş sepanên ku ew dikeve şûna wan bi hev re 685.0 MB ye.</sub></p>
+<p align="center"><b>Daxistin bi qasî 19.8 MB · di sazkirineke nû de, dema ku bêkar e, bi qasî 93 MiB RAM · amd64, arm64, armv7</b><br><sub>Daxistina şeş sepanên ku ew dikeve şûna wan bi hev re 697.1 MB ye.</sub></p>
 
 <p align="center"><a href="#quick-start">Destpêka bilez</a> · <a href="#why">Çima</a> · <a href="#what-it-does">Çi dike</a> · <a href="#moving">Hatina ji sepanên din</a> · <a href="#manual">Rêbername</a> · <a href="#help">Alîkarî</a></p>
 
@@ -101,10 +101,10 @@ Loma min ew çêkir.
 
 | Sepan | Daxistin (amd64) | RAM dema bêkar | Amade di |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr û Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr û Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Bi qasî 43 caran biçûktir, 8.5 caran kêmtir RAM, û di nîv çirkeyê de amade. Mezinahiya daxistinê wek ku Docker Hub nîşan dide (image yên linuxserver.io, amd64), di 2026-11-13 de hat pîvan. RAM û dema vebûnê di 2026-12-06 de li ser sazkirinên nû hatin pîvan, HolyArrs 1.3.28.</sub>
+<sub>Bi qasî 35 caran biçûktir, 8.5 caran kêmtir RAM, û di nîv çirkeyê de amade. Mezinahiya daxistinê wek ku Docker Hub nîşan dide (image yên linuxserver.io, amd64), di 2027-01-01 de hat pîvan. RAM û dema vebûnê di 2026-12-06 de li ser sazkirinên nû hatin pîvan, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Kesek berhemekê dixwaze. HolyArrs di îndekserên te de digere, bi qaydeyên te
 | 🔌 **API ya sepanên kevn** | Piştî ku tu wê çalak bikî, Seerr, Prowlarr, Bazarr, Unpackerr û Homepage wek berê dixebitin. |
 | 🗝️ **Kilîtên API ne pêwîst in** | Berhem, wêne û lîsteyên populer ji servera metadatayê ya HolyArrs tên. Kilîtên te bi xwe an servera te jî dibin. |
 | 🔒 **Kilîtên şîfrekirî** | Şîfre û kilîtên tomarkirî bi kilîteke sereke tên parastin, ku di peldanka te ya mîhengan de ye. |
-| 🪶 **Pir biçûk** | Image bi qasî 16.1 MB ye û ji bilî HolyArrs tiştek tê de tune. |
+| 🪶 **Pir biçûk** | Image bi qasî 19.8 MB ye û ji bilî HolyArrs tiştek tê de tune. |
 
 <details>
 <summary><b>Her rûpelê di tevgerê de bibîne</b></summary>

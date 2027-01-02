@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> é unha soa aplicación autoaloxada para as túas series, películas e música.<br>Navega como nunha aplicación de streaming, pide o que queiras e ela encárgase do resto.</p>
 
-<p align="center"><b>Uns 16.1 MB de descarga · uns 93 MiB de RAM en repouso nunha instalación nova · amd64, arm64, armv7</b><br><sub>As seis aplicacións que substitúe descargan 685.0 MB entre todas.</sub></p>
+<p align="center"><b>Uns 19.8 MB de descarga · uns 93 MiB de RAM en repouso nunha instalación nova · amd64, arm64, armv7</b><br><sub>As seis aplicacións que substitúe descargan 697.1 MB entre todas.</sub></p>
 
 <p align="center"><a href="#quick-start">Inicio rápido</a> · <a href="#why">Por que</a> · <a href="#what-it-does">Que fai</a> · <a href="#moving">Vir doutras aplicacións</a> · <a href="#manual">O manual</a> · <a href="#help">Axuda</a></p>
 
@@ -101,10 +101,10 @@ Así que a fixen.
 
 | Aplicación | Descarga (amd64) | RAM en repouso | Lista en |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Unhas 43 veces máis pequena, 8.5 veces menos RAM e lista en medio segundo. Tamaño de descarga segundo Docker Hub (imaxes de linuxserver.io, amd64), medido o 2026-11-13. RAM e arranque medidos o 2026-12-06 en instalacións novas, HolyArrs 1.3.28.</sub>
+<sub>Unhas 35 veces máis pequena, 8.5 veces menos RAM e lista en medio segundo. Tamaño de descarga segundo Docker Hub (imaxes de linuxserver.io, amd64), medido o 2027-01-01. RAM e arranque medidos o 2026-12-06 en instalacións novas, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Alguén pide un título. HolyArrs busca nos teus Indexadores, escolle a mellor v
 | 🔌 **API das aplicacións antigas** | Seerr, Prowlarr, Bazarr, Unpackerr e Homepage seguen funcionando unha vez que a actives. |
 | 🗝️ **Sen chaves de API** | Títulos, imaxes e listas veñen do servidor de metadatos de HolyArrs. As túas propias chaves ou o teu servidor tamén funcionan. |
 | 🔒 **Chaves cifradas** | Os contrasinais e as chaves gardados están pechados cunha chave mestra que vive no teu cartafol de configuración. |
-| 🪶 **Diminuta** | Unha imaxe duns 16.1 MB sen nada máis ca HolyArrs dentro. |
+| 🪶 **Diminuta** | Unha imaxe duns 19.8 MB sen nada máis ca HolyArrs dentro. |
 
 <details>
 <summary><b>Mira cada páxina en movemento</b></summary>

@@ -135,6 +135,8 @@ test('a member asks for a movie from a phone and sees it on the Requests page', 
 });
 
 test('the owner approves from a phone: the movie is added and kim is told', async () => {
+	// Kim is not on Requests while it is answered: an open Requests page would read the news at once.
+	await kim.goto('/search');
 	await own.goto('/library');
 	// Approvers find Requests in the Manage sheet, under Your stuff; the tab shows a dot.
 	const tab = own.locator('nav.tabbar').getByRole('button', { name: /^Manage/ });
@@ -172,7 +174,10 @@ test('the owner approves from a phone: the movie is added and kim is told', asyn
 	// who approved is checked in the Events list below).
 	await win.getByTestId('ask-title-page').click();
 	await expect(own).toHaveURL(/\/library\/\d+/);
+	// Who asked heads the More menu.
+	await own.getByRole('button', { name: 'More actions', exact: true }).click();
 	await expect(own.getByTestId('asked-by-line')).toContainText('Asked by kim');
+	await own.keyboard.press('Escape');
 	// The Events list names them (Home no longer has a Latest Events row).
 	// kim asked, took it back and asked again: two ask events, the take-back between them.
 	const events = ((await (await own.request.get('/api/v1/events?limit=200')).json()) as { events: { Summary: string }[] }).events.map((e) => e.Summary);
@@ -184,10 +189,10 @@ test('the owner approves from a phone: the movie is added and kim is told', asyn
 	expect(((await (await kim.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.map((m) => m.text)).toContainEqual(expect.stringContaining('Copper Lighthouse (2017) was approved by luis'));
 	await kim.goto('/requests');
 	const copper = kim.getByTestId('ask').filter({ hasText: 'Copper Lighthouse' });
-	await expect(copper.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
+	await expect(copper.getByTestId('ask-state')).toHaveText('Requested · looking for a copy');
 	await expect(copper.getByTestId('ask-new')).toBeVisible();
 	await expect.poll(async () => ((await (await kim.request.get('/api/v1/messages')).json()) as { unread: number }).unread).toBe(0);
 	await kim.reload();
-	await expect(copper.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
+	await expect(copper.getByTestId('ask-state')).toHaveText('Requested · looking for a copy');
 	await expect(copper.getByTestId('ask-new')).toHaveCount(0);
 });

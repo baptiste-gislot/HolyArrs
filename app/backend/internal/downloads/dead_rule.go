@@ -332,12 +332,9 @@ func stillStuck(old domain.Download, j Job, p TorrentDetail, stalled bool) bool 
 func mayPauseRelease(ctx context.Context, db database.Querier, id int64, stalled bool) bool {
 	var rel domain.Release
 	var src domain.Source
-	// A stall leaves the Release chosen so the person can resume it later.
-	state := "turned_down"
-	if stalled {
-		state = "chosen"
-	}
-	if database.Get(ctx, db, "releases", id, &rel) != nil || rel.State != state || rel.Parsed["freeleech"] == true ||
+	// A failed Release is turned down. A stalled one is not, and a later search may
+	// have judged it again since; one a person turned down stays untouched.
+	if database.Get(ctx, db, "releases", id, &rel) != nil || (rel.State == "turned_down") == stalled || rel.Parsed["freeleech"] == true ||
 		database.Get(ctx, db, "sources", rel.SourceID, &src) != nil || src.Limits.SeedGoal != nil || src.Limits.FreeleechOnly {
 		return false
 	}

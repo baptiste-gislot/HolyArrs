@@ -26,6 +26,7 @@ func TestPackedNever(t *testing.T) {
 		{"on, music tracks beside scans.zip", true, plain, []string{"a/01.flac", "a/scans.zip"}, false},
 		{"on, only a zip", true, plain, []string{"a.zip", "a.nfo"}, true},
 		{"on, video beside archive", true, plain, []string{"a.mkv", "extras.rar"}, false},
+		{"on, divx beside archive", true, plain, []string{"a.divx", "extras.rar"}, false},
 		{"on, video only", true, plain, []string{"a.MKV"}, false},
 		{"on, file list unknown", true, plain, nil, false},
 	}

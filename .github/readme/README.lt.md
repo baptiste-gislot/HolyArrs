@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> yra viena savarankiškai talpinama programa tavo serialams, filmams ir muzikai.<br>Naršyk kaip streaming programoje, paprašyk to, ko nori, o visa kita ji padarys pati.</p>
 
-<p align="center"><b>Apie 16.1 MB atsisiuntimas · apie 93 MiB RAM be apkrovos naujame diegime · amd64, arm64, armv7</b><br><sub>Šešios programos, kurias ji pakeičia, kartu atsisiunčiamos 685.0 MB.</sub></p>
+<p align="center"><b>Apie 19.8 MB atsisiuntimas · apie 93 MiB RAM be apkrovos naujame diegime · amd64, arm64, armv7</b><br><sub>Šešios programos, kurias ji pakeičia, kartu atsisiunčiamos 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Greitas startas</a> · <a href="#why">Kodėl</a> · <a href="#what-it-does">Ką ji daro</a> · <a href="#moving">Perėjimas iš kitų programų</a> · <a href="#manual">Vadovas</a> · <a href="#help">Pagalba</a></p>
 
@@ -100,10 +100,10 @@ Taigi ją sukūriau.
 
 | Programa | Atsisiuntimas (amd64) | RAM be apkrovos | Paruošta per |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ir Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ir Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Apie 43 kartus mažiau, 8.5 karto mažiau RAM ir paruošta per pusę sekundės. Atsisiuntimo dydis pagal Docker Hub (linuxserver.io image, amd64), išmatuota 2026-11-13. RAM ir paleidimas išmatuoti 2026-12-06 naujose įdiegtyse, HolyArrs 1.3.28.</sub>
+<sub>Apie 35 kartus mažiau, 8.5 karto mažiau RAM ir paruošta per pusę sekundės. Atsisiuntimo dydis pagal Docker Hub (linuxserver.io image, amd64), išmatuota 2027-01-01. RAM ir paleidimas išmatuoti 2026-12-06 naujose įdiegtyse, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Kažkas paprašo pavadinimo. HolyArrs ieško tavo indeksuotojuose, pagal tavo ko
 | 🔌 **Ankstesnių programų API** | Seerr, Prowlarr, Bazarr, Unpackerr ir Homepage toliau veikia, kai tai įjungi. |
 | 🗝️ **API raktų nereikia** | Pavadinimai, iliustracijos ir topai ateina iš HolyArrs metaduomenų serverio. Tinka ir tavo paties raktai ar serveris. |
 | 🔒 **Užšifruoti raktai** | Išsaugoti slaptažodžiai ir raktai užrakinami pagrindiniu raktu, kuris yra tavo konfigūracijos aplanke. |
-| 🪶 **Mažytė** | Apie 16.1 MB image, kuriame nėra nieko, tik HolyArrs. |
+| 🪶 **Mažytė** | Apie 19.8 MB image, kuriame nėra nieko, tik HolyArrs. |
 
 <details>
 <summary><b>Pamatyti kiekvieną puslapį judesyje</b></summary>

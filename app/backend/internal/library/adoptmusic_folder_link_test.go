@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -188,6 +189,47 @@ func TestLinkAlbumFolderSkipsAlreadyFilledTrack(t *testing.T) {
 	for i, sl := range slots {
 		if _, ok := linked[sl]; !ok {
 			t.Errorf("track %d not linked", i+1)
+		}
+	}
+}
+
+// One press is enough when a wrong file sits on a track that another file of
+// the folder belongs on.
+func TestLinkAlbumFolderMovesAWrongFileInOnePress(t *testing.T) {
+	svc, s, lf, partID, slots := albumFolderWorld(t)
+	ctx := context.Background()
+	folder := filepath.Join(lf.Path, "Charlotte Gainsbourg", "Unsorted 2006")
+	id3File(t, filepath.Join(folder, "01 - AF607105.mp3"), 100)
+	id3File(t, filepath.Join(folder, "03 - The Operation.mp3"), 100)
+	if _, err := svc.LinkAlbumFolder(ctx, partID, "Unsorted 2006", domain.System); err != nil {
+		t.Fatal(err)
+	}
+	// As an old wrong match left it: track 3's file on track 2.
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		var file int64
+		if err := tx.QueryRow("SELECT file_id FROM slots WHERE id = ?", slots[2]).Scan(&file); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE slots SET file_id = NULL WHERE id = ?", slots[2]); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE slots SET file_id = ? WHERE id = ?", file, slots[1]); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE files SET slot_ids = ? WHERE id = ?", fmt.Sprintf("[%d]", slots[1]), file)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	id3File(t, filepath.Join(folder, "02 - 5_55.mp3"), 100)
+	out, err := svc.LinkAlbumFolder(ctx, partID, "Unsorted 2006", domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	linked := linkedPaths(t, s)
+	for i, want := range []string{"01 - AF607105.mp3", "02 - 5_55.mp3", "03 - The Operation.mp3"} {
+		if !strings.HasSuffix(linked[slots[i]], want) {
+			t.Errorf("track %d holds %q, want %s (left alone: %v)", i+1, linked[slots[i]], want, out.Unknown)
 		}
 	}
 }

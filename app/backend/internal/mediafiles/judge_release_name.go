@@ -78,14 +78,17 @@ func titleWords(name string) []string {
 	return words
 }
 
-// names says whether the reading is t, dropping kept parts that only repeat
-// t's own words.
-func (r reading) names(t *TitleRef) bool {
-	if len(r.words) > 0 && nameMatch(t, strings.Join(r.words, " ")) {
-		return true
+// names says whether the reading is t.
+func (r reading) names(t *TitleRef) bool { return r.nameOf(t) != "" }
+
+// nameOf is the clean name of t that the reading gives, dropping kept parts
+// that only repeat t's own words; "" when it is not t.
+func (r reading) nameOf(t *TitleRef) string {
+	if name := strings.Join(r.words, " "); name != "" && nameMatch(t, name) {
+		return name
 	}
 	if len(r.kept) == 0 {
-		return false
+		return ""
 	}
 	known := map[string]bool{}
 	for _, n := range append([]string{t.Name}, t.Aliases...) {
@@ -106,11 +109,13 @@ func (r reading) names(t *TitleRef) bool {
 		b.WriteString(" " + r.src[2*i+1] + " ")
 	}
 	if !dropped {
-		return false
+		return ""
 	}
 	b.WriteString(r.src[len(r.src)-1])
-	words := titleWords(b.String())
-	return len(words) > 0 && nameMatch(t, strings.Join(words, " "))
+	if name := strings.Join(titleWords(b.String()), " "); name != "" && nameMatch(t, name) {
+		return name
+	}
+	return ""
 }
 
 // afterGroup says a bracket follows another bracket or a subtitle word, where

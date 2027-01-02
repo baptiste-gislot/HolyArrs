@@ -13,6 +13,8 @@ type ByHandGuess struct {
 	HasFile    bool    `json:"has_file,omitempty"`
 	Confidence float64 `json:"confidence"`
 	Detail     string  `json:"detail,omitempty"`
+	// MoreVersions: the title has other Versions too, and VersionID is only its main one.
+	MoreVersions bool `json:"more_versions,omitempty"`
 
 	// Music: the album and track the file is, or Reason (a Music* word) when there is none.
 	AlbumID   int64  `json:"album_id,omitempty"`
@@ -37,6 +39,8 @@ type ByHandFile struct {
 	// The play length read from the file's headers, once asked for.
 	lengthMS   int
 	lengthRead bool
+	// The running time of the movie or episode the Slot is for, 0 when not known.
+	minutes int
 }
 
 // ByHandScan is the result of scanning a path by hand.

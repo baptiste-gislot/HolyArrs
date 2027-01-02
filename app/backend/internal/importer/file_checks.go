@@ -77,6 +77,18 @@ func (fr fakeRules) holdSilent(st *mediafiles.PlanStep, facts map[string]any) bo
 	return true
 }
 
+// holdRun leaves a video to a person when only its release says that it holds
+// three or more episodes, and it does not play in full for their running times
+// together or one of the two is not known. It says whether it did.
+func (t ShowTarget) holdRun(st *mediafiles.PlanStep) bool {
+	minutes, ok := t.runs[st.SourceFile]
+	if !ok || playsInFull(st.SourceFile, minutes) {
+		return false
+	}
+	*st = mediafiles.PlanStep{SourceFile: st.SourceFile, TargetSlotIDs: []int64{}, Method: "skip", Why: []string{"the file name gives no episode numbers; left alone"}, Unmatched: true}
+	return true
+}
+
 // heldWhy says why a movie file that passed the fake checks still needs a
 // person's look before import: no video or audio track, a play length far from the
 // Title's, or a first audio track in a language the Title doesn't use while no

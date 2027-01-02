@@ -104,8 +104,10 @@ func placesThere(ctx context.Context, db *sql.DB, dirs []string) (there, away []
 // SweepCutOff removes the half copies of the imports that were cut off before
 // this start, also when no retry comes: the download was removed, or the retry
 // goes to another folder. It works once per start; a folder that is not there
-// is looked at again on the next call. Only one goroutine may call it.
-func (im *Importer) SweepCutOff(ctx context.Context) error {
+// is looked at again on the next call. It also removes the unpacks nothing
+// needs any more (see sweepUnpacks). Only one goroutine may call it.
+func (im *Importer) SweepCutOff(ctx context.Context) (err error) {
+	defer func() { err = errors.Join(err, im.sweepUnpacks(ctx)) }()
 	db := im.Store.Read()
 	if im.cutOff == nil {
 		imps, err := database.Select[mediafiles.Import](ctx, db, "imports", "state = 'placing'")

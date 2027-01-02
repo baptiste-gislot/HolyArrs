@@ -113,6 +113,7 @@ add_on
 added
 added_at
 added_names
+added_date
 added_on
 added_unwatched_days
 addic7ed
@@ -1679,6 +1680,7 @@ original_title
 os
 other_days
 other_drive
+other_name
 other_names
 others
 ours
@@ -2177,6 +2179,7 @@ secondary-types
 secondaryYearSourceId
 secondary_types
 seconds
+seconds_seeding
 secret
 secret_set
 secrets_set
@@ -2690,6 +2693,7 @@ uploadLength
 uploadSpeed
 upload_multiply
 upload_payload_rate
+upload_ratio
 uploaded
 uploader
 uppercase

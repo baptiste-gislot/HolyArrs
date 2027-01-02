@@ -94,6 +94,18 @@ func TurnDownWholeTx(tx *sql.Tx, releaseID int64, reason string, by domain.Actor
 	return err
 }
 
+// PassOverRemovedTx lets a chosen Release be picked again once a person removed
+// its Download without blocking it. One a Slot is still chosen for is about to
+// be sent, so it stays, as does any other state.
+func PassOverRemovedTx(tx *sql.Tx, releaseID int64, by domain.Actor) error {
+	var chosen bool
+	if err := tx.QueryRow(`SELECT EXISTS (SELECT 1 FROM releases WHERE id = ? AND state = 'chosen'
+		AND NOT EXISTS (SELECT 1 FROM slots WHERE chosen_release_id = releases.id AND state = 'chosen'))`, releaseID).Scan(&chosen); err != nil || !chosen {
+		return err
+	}
+	return markRemovedByHandTx(tx, releaseID, by)
+}
+
 // setTurnedDownSlotsTx replaces the Slots a Release is turned down for, and clears the list when empty.
 func setTurnedDownSlotsTx(tx *sql.Tx, releaseID int64, ids []int64) error {
 	if len(ids) == 0 {
@@ -133,7 +145,8 @@ func heldReleaseIDsTx(tx *sql.Tx, id int64) ([]heldRef, error) {
 	return refs, rows.Err()
 }
 
-// markRemovedByHandTx passes over a Release a person removed from the Held list.
+// markRemovedByHandTx passes over a Release a person removed from the Held list
+// or from Downloads.
 func markRemovedByHandTx(tx *sql.Tx, releaseID int64, by domain.Actor) error {
 	_, err := tx.Exec(`UPDATE releases SET state = 'passed_over', hold_until = NULL, verdict = json_set(COALESCE(verdict, '{}'), '$.removed_by_hand', json('true')),
 				updated_at = ?, updated_by = ? WHERE id = ?`, database.FormatTime(time.Now()), actorText(by), releaseID)
@@ -278,10 +291,10 @@ func sourceNames(ctx context.Context, q database.Lister, ids []int64) (map[int64
 
 // dangerousDownloadOf says whether a Download of the Release failed for dangerous files,
 // also once it was closed with its removed Downloader.
-func dangerousDownloadOf(ctx context.Context, q database.Querier, releaseID int64) bool {
+func dangerousDownloadOf(ctx context.Context, q database.Querier, releaseID int64) (bool, error) {
 	var n int
-	_ = q.QueryRowContext(ctx, "SELECT count(*) FROM downloads WHERE release_id = ? AND state IN ('failed', 'cleaned') AND state_reason LIKE 'dangerous files%'", releaseID).Scan(&n)
-	return n > 0
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM downloads WHERE release_id = ? AND state IN ('failed', 'cleaned') AND state_reason LIKE 'dangerous files%'", releaseID).Scan(&n)
+	return n > 0, err
 }
 
 // dangerousPair is the hash and Release name of a Download that failed for dangerous files.
@@ -298,11 +311,12 @@ func dangerousDownloads(ctx context.Context, db *sql.DB) ([]dangerousPair, error
 	var out []dangerousPair
 	for rows.Next() {
 		var p dangerousPair
-		if rows.Scan(&p.hash, &p.name) == nil {
-			out = append(out, p)
+		if err := rows.Scan(&p.hash, &p.name); err != nil {
+			return nil, err
 		}
+		out = append(out, p)
 	}
-	return out, nil
+	return out, rows.Err()
 }
 
 // updateJudgedTx records a new verdict on a Release that is already stored:
@@ -391,11 +405,17 @@ func markPickedTx(tx *sql.Tx, releaseID int64, state string, until *time.Time, s
 	return err
 }
 
-// slotFilter narrows a Title's Slots by one column: cond is the SQL (using
-// the aliases s for the Slot and i for the Item) and id its argument.
+// slotFilter narrows a Title's Slots by one condition: cond is the SQL (using
+// the aliases s for the Slot and i for the Item) and args its arguments.
 type slotFilter struct {
 	cond string
-	id   int64
+	args []any
+}
+
+// jobCoversSQL keeps a season or album search (alias jb) to the Slots it was
+// for: all of the season's, or those its slot_ids name.
+func jobCoversSQL(slot string) string {
+	return " AND (json_extract(jb.params, '$.slot_ids') IS NULL OR " + slot + " IN (SELECT value FROM json_each(jb.params, '$.slot_ids')))"
 }
 
 // latestSearchJobsSQL is the query of latestSearchJobs; slotFilterSQL narrows
@@ -423,7 +443,7 @@ func latestSearchJobsSQL(slotFilterSQL string) string {
 		UNION ALL
 		SELECT ts.id, jb.id FROM ts CROSS JOIN jobs jb ON json_extract(jb.subject, '$.id') = +ts.part_id
 			AND ts.version_id = json_extract(jb.params, '$.version_id')
-			WHERE jb.kind IN (?, ?) AND json_extract(jb.subject, '$.type') = 'part'
+			WHERE jb.kind IN (?, ?) AND json_extract(jb.subject, '$.type') = 'part'` + jobCoversSQL("ts.id") + `
 			AND EXISTS (SELECT 1 FROM releases r WHERE r.job_id = jb.id)
 	) GROUP BY slot`
 }
@@ -436,7 +456,7 @@ func latestSearchJobs(ctx context.Context, db *sql.DB, titleID int64, filters []
 	var slotArg []any
 	for _, f := range filters {
 		slotFilterSQL += f.cond
-		slotArg = append(slotArg, f.id)
+		slotArg = append(slotArg, f.args...)
 	}
 	args := append(append([]any{titleID}, slotArg...), jobs.KindSearchSlot, jobs.KindSearchSeason, jobs.KindSearchAlbum)
 	rows, err := db.QueryContext(ctx, latestSearchJobsSQL(slotFilterSQL), args...)
@@ -463,7 +483,7 @@ func filteredSlots(ctx context.Context, db *sql.DB, titleID int64, filters []slo
 	q, args := "SELECT s.id FROM slots s JOIN items i ON i.id = s.item_id WHERE i.title_id = ?", []any{titleID}
 	for _, f := range filters {
 		q += f.cond
-		args = append(args, f.id)
+		args = append(args, f.args...)
 	}
 	rows, err := db.QueryContext(ctx, q, args...)
 	if err != nil {
@@ -579,12 +599,21 @@ func releaseName(ctx context.Context, q database.Querier, id int64) string {
 	return name
 }
 
-// packFetchingItems lists the episode Items of a show held by a season pack
-// still fetched a few episodes at a time, switched on or not.
+// packFetchingItemsSQL lists the episode Items of a show that a season pack
+// fetched a few episodes at a time holds: every one while it downloads, and
+// once it finished those Widen can still switch on (see packComingSlots; an
+// episode being searched counts as wanted). The ones behind are searched again.
+const packFetchingItemsSQL = `SELECT DISTINCT it.value FROM downloads d, json_each(d.pack_files) f, json_each(json_extract(f.value, '$.items')) it
+		JOIN items i ON i.id = it.value WHERE json_array_length(d.pack_files) > 0 AND i.title_id = ?
+		AND (d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')
+		OR d.state IN ('finished', 'seeding')
+		AND f.key > COALESCE((SELECT MAX(o.key) FROM json_each(d.pack_files) o WHERE json_extract(o.value, '$.on') = 1), -1)
+		AND NOT EXISTS (SELECT 1 FROM json_each(json_extract(f.value, '$.slots')) x LEFT JOIN slots s ON s.id = x.value LEFT JOIN items xi ON xi.id = s.item_id LEFT JOIN parts p ON p.id = xi.part_id
+			WHERE coalesce(s.state, '') NOT IN ('wanted', 'searching') OR COALESCE(s.keep_up_to_date, xi.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)) != 1))`
+
+// packFetchingItems reads packFetchingItemsSQL.
 func packFetchingItems(ctx context.Context, db *sql.DB, titleID int64) (map[int64]bool, error) {
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT it.value FROM downloads d, json_each(d.pack_files) f, json_each(json_extract(f.value, '$.items')) it
-		JOIN items i ON i.id = it.value WHERE json_array_length(d.pack_files) > 0
-		AND d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused', 'finished', 'seeding') AND i.title_id = ?`, titleID)
+	rows, err := db.QueryContext(ctx, packFetchingItemsSQL, titleID)
 	if err != nil {
 		return nil, err
 	}
@@ -661,7 +690,7 @@ func lastSearchWhere(slotFilterSQL string) string {
 				WHERE jb.kind = ? AND jb.state IN ('done', 'failed') AND json_extract(jb.subject, '$.type') = 'slot'
 			UNION ALL
 			SELECT jb.id FROM ts CROSS JOIN jobs jb ON json_extract(jb.subject, '$.id') = +ts.part_id
-				WHERE jb.kind IN (?, ?) AND jb.state IN ('done', 'failed') AND json_extract(jb.subject, '$.type') = 'part'))`
+				WHERE jb.kind IN (?, ?) AND jb.state IN ('done', 'failed') AND json_extract(jb.subject, '$.type') = 'part'` + jobCoversSQL("ts.id") + `))`
 }
 
 // lastSearch reads the newest finished search Job of the Title's Slots or
@@ -671,7 +700,7 @@ func lastSearch(ctx context.Context, db *sql.DB, titleID int64, filters []slotFi
 	var slotArg []any
 	for _, f := range filters {
 		slotFilterSQL += f.cond
-		slotArg = append(slotArg, f.id)
+		slotArg = append(slotArg, f.args...)
 	}
 	args := append(append([]any{titleID}, slotArg...), jobs.KindSearchSlot, jobs.KindSearchSeason, jobs.KindSearchAlbum)
 	js, err := database.Select[domain.Job](ctx, db, "jobs", lastSearchWhere(slotFilterSQL), args...)

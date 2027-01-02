@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> ni programu moja unayoiendesha mwenyewe kwa vipindi, filamu na muziki wako.<br>Vinjari kama programu ya kutiririsha, omba unachotaka, nayo inashughulikia yaliyobaki.</p>
 
-<p align="center"><b>Takriban MB 16.1 kupakua · takriban MiB 93 za RAM ikiwa imetulia kwenye usakinishaji mpya · amd64, arm64, armv7</b><br><sub>Programu sita inazochukua nafasi yake hupakua MB 685.0 kwa pamoja.</sub></p>
+<p align="center"><b>Takriban MB 19.8 kupakua · takriban MiB 93 za RAM ikiwa imetulia kwenye usakinishaji mpya · amd64, arm64, armv7</b><br><sub>Programu sita inazochukua nafasi yake hupakua MB 697.1 kwa pamoja.</sub></p>
 
 <p align="center"><a href="#quick-start">Anza haraka</a> · <a href="#why">Kwa nini</a> · <a href="#what-it-does">Inachofanya</a> · <a href="#moving">Kuhamia kutoka programu nyingine</a> · <a href="#manual">Mwongozo</a> · <a href="#help">Msaada</a></p>
 
@@ -101,10 +101,10 @@ Basi nikaijenga.
 
 | Programu | Upakuaji (amd64) | RAM ikiwa imetulia | Tayari ndani ya |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr na Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr na Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Takriban mara 43 ndogo zaidi, RAM pungufu mara 8.5, na tayari ndani ya nusu sekunde. Ukubwa wa upakuaji kama unavyoonyeshwa kwenye Docker Hub (picha za linuxserver.io, amd64), ulipimwa 2026-11-13. RAM na kuwasha vilipimwa 2026-12-06 kwenye usakinishaji mpya, HolyArrs 1.3.28.</sub>
+<sub>Takriban mara 35 ndogo zaidi, RAM pungufu mara 8.5, na tayari ndani ya nusu sekunde. Ukubwa wa upakuaji kama unavyoonyeshwa kwenye Docker Hub (picha za linuxserver.io, amd64), ulipimwa 2027-01-01. RAM na kuwasha vilipimwa 2026-12-06 kwenye usakinishaji mpya, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Mtu anaomba jina. HolyArrs inatafuta kwenye indexers zako, inachagua toleo bora 
 | 🔌 **API ya programu za zamani** | Seerr, Prowlarr, Bazarr, Unpackerr na Homepage zinaendelea kufanya kazi ukishaiwasha. |
 | 🗝️ **Hakuna funguo za API zinazohitajika** | Majina, picha na chati hutoka kwenye seva ya metadata ya HolyArrs. Funguo zako mwenyewe au seva yako pia zinafanya kazi. |
 | 🔒 **Funguo zilizosimbwa** | Nywila na funguo zilizohifadhiwa zimefungwa kwa ufunguo mkuu ulio kwenye folda yako ya config. |
-| 🪶 **Ndogo sana** | Picha ya takriban MB 16.1 yenye HolyArrs pekee ndani yake. |
+| 🪶 **Ndogo sana** | Picha ya takriban MB 19.8 yenye HolyArrs pekee ndani yake. |
 
 <details>
 <summary><b>Tazama kila ukurasa ukiwa unasonga</b></summary>

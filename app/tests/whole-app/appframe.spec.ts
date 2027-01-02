@@ -186,7 +186,9 @@ test('the notification bell counts a duplicate update warning once', async ({ br
 	const bell = p.locator('.alerts-bell');
 	await bell.click();
 	const panel = p.getByRole('dialog', { name: 'Recent alerts' });
-	await expect(panel.locator('.pins .row')).toHaveCount(1);
+	// Needs attention is one line that opens to the warnings.
+	await panel.getByTestId('alerts-summary').click();
+	await expect(panel.locator('#alerts-attention > li')).toHaveCount(1);
 	await expect(bell.locator('.alerts-count')).toHaveText('1');
 	await expect(panel).toContainText('9.9.9');
 	await ctx.close();

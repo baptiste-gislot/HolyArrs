@@ -183,7 +183,10 @@ func dedupeEach(all []found, dropped func(found)) []found {
 
 // judgeAll judges and ranks every candidate for one Slot. out says the Slot's item is out, hand marks a person's search, and skipGate ignores the release gate.
 func (s *Searcher) judgeAll(ctx context.Context, c slotCtx, all []found, out, hand, skipGate bool) ([]mediafiles.ReleaseFacts, []mediafiles.Verdict, error) {
-	bad := s.dangerousSeen(ctx)
+	bad, err := s.dangerousSeen(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	turned, err := s.turnedDown(ctx, c.sl.ID)
 	if err != nil {
 		return nil, nil, err

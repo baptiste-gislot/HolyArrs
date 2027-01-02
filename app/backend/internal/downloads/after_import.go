@@ -49,7 +49,7 @@ func (m *Manager) MoveAfterImport(ctx context.Context, downloadID int64) {
 	if m.episodesWaiting(ctx, d) {
 		return // its files are still needed where they are
 	}
-	if cat == "" || dr.Protocol != "torrent" || dr.Removed || dr.State == "disabled" || readOnlyFor(dr) || packStillOpen(d) {
+	if cat == "" || dr.Protocol != "torrent" || dr.Removed || dr.State == "disabled" || readOnlyFor(dr) || packStillOpen(ctx, m.Store.Read(), d) {
 		return
 	}
 	if moved, err := m.categoryMoved(ctx, d.ID); err != nil || moved {

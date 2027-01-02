@@ -2,11 +2,13 @@ package metadata
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -266,6 +268,52 @@ func TestSeasonText(t *testing.T) {
 	before := hits.Load()
 	if got, err := p.SeasonText(ctx, "8", 1, "en"); err != nil || got != nil || hits.Load() != before {
 		t.Fatalf("English asked out: %+v %v", got, err)
+	}
+}
+
+// Season names are paired by episode id, so answers of different ages never cross.
+func TestSeasonNames(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("language") == "es-ES" {
+			_, _ = w.Write([]byte(`{"episodes":[{"id":72,"episode_number":1,"name":"Dos"},{"id":71,"episode_number":2,"name":" Piloto "}]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"episodes":[{"id":71,"episode_number":1,"name":"Pilot","air_date":"2020-01-02"},{"id":73,"episode_number":2,"name":"New"}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	got, err := newTMDB(srv, fakeCred).SeasonNames(context.Background(), "8", 1, "es")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []SeasonName{{AirDay: "2020-01-02", English: "Pilot", Name: "Piloto", Number: 1}, {English: "New", Number: 2}}; !slices.Equal(got, want) {
+		t.Fatalf("season names %+v, want %+v", got, want)
+	}
+}
+
+// TMDB fills an untranslated episode's name with its number: that is no translation.
+func TestSeasonNamesPlaceholders(t *testing.T) {
+	translated := []string{"Épisode 1", "Episodio 2", "Folge 3", "Episode 4", "Odcinek 5", "第 6 集", "7. bölüm", "Station 19", "La casa 9", "एपिसोड 10", "99", "9-8", "13"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var eps []string
+		for i, name := range translated {
+			if r.URL.Query().Get("language") == "" {
+				name = "Real"
+			}
+			eps = append(eps, fmt.Sprintf(`{"id":%d,"episode_number":%d,"name":%q}`, i+1, i+1, name))
+		}
+		_, _ = fmt.Fprintf(w, `{"episodes":[%s]}`, strings.Join(eps, ","))
+	}))
+	t.Cleanup(srv.Close)
+	got, err := newTMDB(srv, fakeCred).SeasonNames(context.Background(), "8", 1, "es")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, x := range got {
+		names = append(names, x.Name)
+	}
+	if want := []string{"", "", "", "", "", "", "", "Station 19", "La casa 9", "", "99", "9-8", ""}; !slices.Equal(names, want) {
+		t.Fatalf("names %q, want %q", names, want)
 	}
 }
 

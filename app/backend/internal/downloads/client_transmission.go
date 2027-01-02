@@ -29,6 +29,7 @@ var transmissionNames = map[string]string{
 	"totalSize": "total_size", "sizeWhenDone": "size_when_done", "percentDone": "percent_done", "leftUntilDone": "left_until_done",
 	"metadataPercentComplete": "metadata_percent_complete", "rateDownload": "rate_download", "rateUpload": "rate_upload", "peersSendingToUs": "peers_sending_to_us", "peersGettingFromUs": "peers_getting_from_us", "bytesCompleted": "bytes_completed",
 	"isFinished": "is_finished", "fileStats": "file_stats", "errorString": "error_string", "recheckProgress": "recheck_progress",
+	"uploadRatio": "upload_ratio", "secondsSeeding": "seconds_seeding", "addedDate": "added_date",
 	"torrent-added": "torrent_added", "torrent-duplicate": "torrent_duplicate", "delete-local-data": "delete_local_data",
 	"clientName": "client_name", "rateToClient": "rate_to_client", "rateToPeer": "rate_to_peer", "trackerStats": "tracker_stats",
 	"announceState": "announce_state", "hasAnnounced": "has_announced", "lastAnnounceSucceeded": "last_announce_succeeded", "lastAnnounceTimedOut": "last_announce_timed_out",
@@ -68,6 +69,9 @@ type transmissionTorrent struct {
 	Status      int      `json:"status"`
 	Error       int      `json:"error"`
 	ErrorString string   `json:"error_string"`
+	Ratio       float64  `json:"upload_ratio"` // below 0 when there is none
+	SeedingTime int64    `json:"seconds_seeding"`
+	Added       int64    `json:"added_date"`
 	Files       []struct {
 		Name   string `json:"name"`
 		Length int64  `json:"length"`
@@ -496,7 +500,7 @@ func (tr *Transmission) call(ctx context.Context, method string, args map[string
 }
 
 func (tr *Transmission) torrents(ctx context.Context, id string, files bool) ([]transmissionTorrent, error) {
-	fields := []string{"hashString", "name", "labels", "downloadDir", "totalSize", "percentDone", "leftUntilDone", "metadataPercentComplete", "recheckProgress", "rateDownload", "rateUpload", "peersSendingToUs", "peersGettingFromUs", "eta", "status", "error", "errorString"}
+	fields := []string{"hashString", "name", "labels", "downloadDir", "totalSize", "percentDone", "leftUntilDone", "metadataPercentComplete", "recheckProgress", "rateDownload", "rateUpload", "peersSendingToUs", "peersGettingFromUs", "eta", "status", "error", "errorString", "uploadRatio", "secondsSeeding", "addedDate"}
 	if files {
 		fields = append(fields, "files", "fileStats")
 	}
@@ -526,7 +530,8 @@ func (t transmissionTorrent) job(category string) Job {
 	}
 	progress := max(0, min(1, t.Progress))
 	eta := max(0, t.ETA)
-	j := Job{ID: strings.ToLower(t.Hash), Name: t.Name, Category: category, SavePath: t.Dir, Size: max(0, t.Size), Progress: progress, Speed: max(0, t.Rate), UpSpeed: max(0, t.UpRate), Seeds: max(0, t.SeedsNow), Peers: max(0, t.PeersNow), ETA: eta, State: state, Detail: strconv.Itoa(t.Status)}
+	j := Job{ID: strings.ToLower(t.Hash), Name: t.Name, Category: category, SavePath: t.Dir, Size: max(0, t.Size), Progress: progress, Speed: max(0, t.Rate), UpSpeed: max(0, t.UpRate), Seeds: max(0, t.SeedsNow), Peers: max(0, t.PeersNow), ETA: eta, State: state, Detail: strconv.Itoa(t.Status),
+		Ratio: max(0, t.Ratio), SeedingTime: max(0, t.SeedingTime), AddedAt: max(0, t.Added)}
 	for _, l := range t.Labels {
 		if l != "" && !sameCategory(l, category) {
 			j.Tags = append(j.Tags, l)

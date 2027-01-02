@@ -22,6 +22,9 @@ describe('line 1', () => {
 		expect(episodeBits('S39E192 Episode 8827')).toEqual(['S39 E192']);
 		expect(episodeBits('S10E06 Pastry Week')).toEqual(['S10 E06', 'Pastry Week']);
 		expect(episodeBits('S3E2')).toEqual(['S03 E02']);
+		// A pack's count is not an episode name; a gappy list stays as the server wrote it.
+		expect(episodeBits('S01E01-E02, 2 episodes')).toEqual(['S01 E01–02']);
+		expect(episodeBits('S01E01, S01E03 (2 episodes)')).toEqual(['S01E01, S01E03 (2 episodes)']);
 	});
 	it('names the kind when there is no episode', () => {
 		expect(eventText(ev('title_added'), ctx).bits.map((b) => b.text)).toEqual(['Movie']);

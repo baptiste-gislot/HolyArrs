@@ -537,7 +537,7 @@ func sameTake(a, b string) bool {
 // byFileName matches the file name the way an album download is matched.
 func (al *musicAlbum) byFileName(f *ByHandFile) (*musicTrack, bool) {
 	m := al.movedTracks()
-	steps := PlanTracks([]Candidate{{Path: f.Path, Size: f.Size}}, AlbumTarget{Tracks: m.tracks, moved: m})
+	steps := PlanTracks([]Candidate{{Path: f.Path, Size: f.Size}}, AlbumTarget{Artist: al.artist, Album: al.part.Name, Tracks: m.tracks, moved: m})
 	if len(steps) == 1 && steps[0].Method == "hardlink" {
 		return &al.tracks[steps[0].TargetSlotIDs[0]-1], true
 	}

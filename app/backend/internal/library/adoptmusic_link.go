@@ -133,7 +133,7 @@ func (s *Service) linkAlbumFolder(ctx context.Context, partID int64, folder stri
 	if len(files) == 0 {
 		return out, nil
 	}
-	mapped, _ := mapTrackFiles(lf.Path, t.Name, files, tracks, ns)
+	mapped, _ := mapTrackFiles(lf.Path, t.Name, p.Name, files, tracks, ns)
 	if dry {
 		for _, f := range mapped {
 			if f.slot != 0 {
@@ -165,44 +165,58 @@ func (s *Service) linkAlbumFolder(ctx context.Context, partID int64, folder stri
 		}
 	}
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
+		// A track may be held by a file that belongs on another one and moves
+		// there in this same press, so the blocked files get another turn.
+		var waiting []AdoptTrackFile
 		for _, f := range mapped {
 			if f.slot == 0 {
 				out.Unknown = append(out.Unknown, f.Path+": "+f.Why)
 				continue
 			}
-			free, err := mediafiles.SlotStillEmptyTx(ctx, tx, f.slot, v.ID)
-			if err != nil {
-				return err
+			waiting = append(waiting, f)
+		}
+		for before := -1; out.Linked > before; {
+			before = out.Linked
+			var blocked []AdoptTrackFile
+			for _, f := range waiting {
+				free, err := mediafiles.SlotStillEmptyTx(ctx, tx, f.slot, v.ID)
+				if err != nil {
+					return err
+				}
+				if !free {
+					blocked = append(blocked, f)
+					continue
+				}
+				id, err := folderFileRow(ctx, tx, v.ID, f.Path, f.Size, s.now(), by)
+				if err != nil {
+					return err
+				}
+				format := formats[f.Path]
+				if format == "" {
+					format = adoptedFormat(filepath.Join(lf.Path, filepath.FromSlash(f.Path)), strings.ToLower(path.Ext(f.Path)))
+				}
+				release := path.Base(path.Dir(f.Path)) + " [" + format + "]"
+				if err := mediafiles.SetReleaseNameTx(ctx, tx, id, release); err != nil {
+					return err
+				}
+				var file mediafiles.File
+				if err := database.Get(ctx, tx, "files", id, &file); err != nil {
+					return err
+				}
+				ge := mediafiles.OwnedFileReachesGoodEnough(file, release, v, t, pr.Body)
+				state, why := mediafiles.SlotInLibrary, "linked to its album folder by hand"
+				if !ge && v.KeepUpToDate && t.KeepUpToDate {
+					state, why = mediafiles.SlotBetterWanted, "linked by hand below good enough, so a better copy is sought"
+				}
+				if err := mediafiles.LinkFileInPlaceTx(ctx, tx, id, []int64{f.slot}, ge, state, why, HoldingSlots, s.now(), by); err != nil {
+					return err
+				}
+				out.Linked++
 			}
-			if !free {
-				out.Unknown = append(out.Unknown, f.Path+": the track already has a file")
-				continue
-			}
-			id, err := folderFileRow(ctx, tx, v.ID, f.Path, f.Size, s.now(), by)
-			if err != nil {
-				return err
-			}
-			format := formats[f.Path]
-			if format == "" {
-				format = adoptedFormat(filepath.Join(lf.Path, filepath.FromSlash(f.Path)), strings.ToLower(path.Ext(f.Path)))
-			}
-			release := path.Base(path.Dir(f.Path)) + " [" + format + "]"
-			if err := mediafiles.SetReleaseNameTx(ctx, tx, id, release); err != nil {
-				return err
-			}
-			var file mediafiles.File
-			if err := database.Get(ctx, tx, "files", id, &file); err != nil {
-				return err
-			}
-			ge := mediafiles.OwnedFileReachesGoodEnough(file, release, v, t, pr.Body)
-			state, why := mediafiles.SlotInLibrary, "linked to its album folder by hand"
-			if !ge && v.KeepUpToDate && t.KeepUpToDate {
-				state, why = mediafiles.SlotBetterWanted, "linked by hand below good enough, so a better copy is sought"
-			}
-			if err := mediafiles.LinkFileInPlaceTx(ctx, tx, id, []int64{f.slot}, ge, state, why, HoldingSlots, s.now(), by); err != nil {
-				return err
-			}
-			out.Linked++
+			waiting = blocked
+		}
+		for _, f := range waiting {
+			out.Unknown = append(out.Unknown, f.Path+": the track already has a file")
 		}
 		return nil
 	})

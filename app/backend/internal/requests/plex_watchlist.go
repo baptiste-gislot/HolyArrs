@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -79,6 +80,10 @@ type Watchlists struct {
 	// Community holds Plex friends' watchlists (DefaultPlexCommunity when empty).
 	Community string
 	HTTP      *http.Client
+	// acting holds a lock per person, held while a read acts on their list:
+	// two at once can both ask, and the one the weekly limit refuses then
+	// overwrites "asked".
+	acting sync.Map
 }
 
 func (w *Watchlists) base() string {
@@ -321,6 +326,9 @@ func (w *Watchlists) Pass(ctx context.Context, userID int64) (PassResult, error)
 // actOn asks for a person's new watchlist entries as p, looking up missing
 // ids with tok, and notes the pass.
 func (w *Watchlists) actOn(ctx context.Context, userID int64, p Person, movies, shows bool, tok string, entries []watchEntry) (PassResult, error) {
+	turn, _ := w.acting.LoadOrStore(userID, &sync.Mutex{})
+	turn.(*sync.Mutex).Lock()
+	defer turn.(*sync.Mutex).Unlock()
 	res := PassResult{Read: len(entries)}
 	db := w.Asks.Store.Read()
 	now := database.FormatTime(w.Asks.now())

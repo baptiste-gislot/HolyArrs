@@ -1,4 +1,4 @@
-import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { devices, expect, test, type Browser, type Page, type Locator } from '@playwright/test';
 import { noSidewaysScroll, owner, signIn, openSeasonNamed, addFromSearch, openLibraryTab, openOwnTab, inLibrary } from '../helpers/helpers.ts';
 import { axe } from '../helpers/axe.ts';
 import { qbitPort } from '../fakes/ports.mjs';
@@ -23,6 +23,12 @@ async function openShow(p: Page) {
 	await (await inLibrary(p, 'Tidal Atlas')).click();
 	await expect(p.getByRole('heading', { level: 1 })).toContainText('Tidal Atlas');
 	await openLibraryTab(p);
+}
+
+/** openRow opens one Version's row, if it is not open yet. */
+async function openRow(card: Locator, i: number) {
+	const row = card.getByTestId('version').nth(i);
+	if ((await row.getAttribute('open')) === null) await row.locator('summary').click();
 }
 
 async function openSeason(p: Page) {
@@ -50,18 +56,18 @@ test('add Tidal Atlas with a second 4K Version', async () => {
 	await openShow(page);
 	const versions = page.getByTestId('show-versions').getByTestId('version');
 	await expect(versions).toHaveCount(2);
-	await expect(versions.nth(0)).toContainText('(main)');
-	await expect(versions.nth(1)).toContainText('Pick rules: 4K');
-	await expect(versions.nth(1)).toContainText('[4K]');
+	await expect(versions.nth(0)).toContainText('the main Version');
+	await expect(versions.nth(1).locator('summary .chip-rules')).toHaveText('4K');
 	const s1 = await openSeason(page);
 	await expect(s1.locator('[data-testid="status-label"]').first()).toHaveText('Missing');
 });
 
 test('Search now on the season fills each Version with its own pack; History names the Version', async () => {
+	test.setTimeout(120_000); // a search, two downloads and History
 	await openShow(page);
 	// The 4K Version downloads into its own category; the main one keeps the Downloader's.
 	const card = page.getByTestId('show-versions');
-	await card.getByRole('button', { name: 'See all 2' }).click();
+	await openRow(card, 1);
 	await card.getByRole('button', { name: 'Change the 4K Version' }).click();
 	const vd = page.getByRole('dialog').filter({ hasText: 'Change the 4K Version' });
 	await vd.getByLabel('Category', { exact: true }).fill('  tv-4k  ');
@@ -86,13 +92,22 @@ test('Search now on the season fills each Version with its own pack; History nam
 	await openOwnTab(page, 'History');
 	await expect(page.getByTestId('title-history').getByTestId('history-row').first()).toBeVisible({ timeout: 20_000 });
 	await page.goto('/downloads/history');
+	// The list names the title only; the opened row names the Version (the main one adds nothing).
+	const downloads = page.locator('[data-testid="history-row"][data-steps]').filter({ hasText: 'Tidal Atlas' });
 	await expect(async () => {
 		await page.reload();
-		await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible({ timeout: 2000 });
+		await expect(downloads).toHaveCount(2, { timeout: 2000 });
 	}).toPass({ timeout: 60_000 });
-	// A download's steps fold into one row; opening it shows each step.
-	await page.locator('[data-testid="history-row"][data-steps]').first().click();
 	const pane = page.getByTestId('history-inplace');
+	let named = 0;
+	// An opened row turns into its details, so the other one is then the only closed row.
+	for (let i = 0; i < 2; i++) {
+		await downloads.first().click();
+		await expect(downloads).toHaveCount(1);
+		await expect(pane.getByTestId('history-steps')).toBeVisible();
+		if (/·\s*4K/.test(await pane.innerText())) named++;
+	}
+	expect(named, 'one of the two downloads is the 4K Version').toBe(1);
 	await expect(pane.getByTestId('history-steps').locator('li')).toHaveCount(3);
 	await expect(pane.getByTestId('history-steps').locator('[data-state="done"]').first()).toBeVisible();
 });
@@ -100,34 +115,44 @@ test('Search now on the season fills each Version with its own pack; History nam
 test('change, add and remove Versions; a busy Version stays', async () => {
 	await openShow(page);
 	const card = page.getByTestId('show-versions');
-	// One row shows the main Version; See all lays out every Version.
+	// Each Version is a closed row until it is opened.
 	await expect(card.getByRole('button', { name: 'Change the 4K Version' })).toBeHidden();
-	await card.getByRole('button', { name: 'See all 2' }).click();
-	await expect(card.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+	await openRow(card, 1);
 	await card.getByRole('button', { name: 'Change the 4K Version' }).click();
 	const vd = page.getByRole('dialog').filter({ hasText: 'Change the 4K Version' });
 	await vd.getByLabel('Keep up to date').uncheck();
 	await vd.getByRole('button', { name: 'Save' }).click();
 	await expect(vd).toBeHidden();
-	await expect(card.getByTestId('version').nth(1)).toContainText('not kept up to date');
+	await expect(card.getByTestId('version').nth(1)).toContainText(/not kept up to date/i);
 
-	await card.getByRole('button', { name: 'Add a Version' }).click();
+	await card.getByRole('button', { name: 'Add', exact: true }).click();
 	const ad = page.getByRole('dialog').filter({ hasText: 'Add a Version of Tidal Atlas' });
 	await ad.getByLabel('Version name').fill('Small');
-	await ad.getByRole('button', { name: 'Add version' }).click();
+	await ad.getByRole('button', { name: 'Add copy' }).click();
 	await expect(card.getByTestId('version')).toHaveCount(3);
+	await openRow(card, 2);
 	await card.getByRole('button', { name: 'Version actions for Small' }).click();
 	await page.getByRole('menuitem', { name: 'Remove Small' }).click();
 	await expect(page.getByText('Remove the Small Version of this show? Files on disk are not touched.')).toBeVisible();
 	await page.getByTestId('ask-yes').click();
 	await expect(card.getByTestId('version')).toHaveCount(2);
 	await expect(card.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
-	// Main keeps its menu (relink) but offers no Remove while it holds files.
+	// Main keeps its menu (relink) and offers Remove only while it holds no file and another Version can take over (#3210).
+	// Here both packs are still downloading: Main holds no file and the 4K Version can take over, so Remove is offered.
+	expect(await page.evaluate(async () => {
+		const id = location.pathname.split('/')[2];
+		const { versions } = await (await fetch(`/api/v1/titles/${id}`)).json();
+		const main = versions.find((v: { main: boolean }) => v.main).id;
+		const { episodes } = await (await fetch(`/api/v1/titles/${id}/episodes`)).json();
+		return episodes.some((e: { slots: { version_id: number; file_id?: number }[] }) => e.slots.some((x) => x.version_id === main && !!x.file_id));
+	}), 'Main holds no file yet').toBe(false);
+	await openRow(card, 0);
 	await card.getByRole('button', { name: /^Version actions for Main/ }).click();
-	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(0);
+	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(1);
 	await page.keyboard.press('Escape');
 
 	// The 4K pack is downloading or placed: the Version is not removed.
+	await openRow(card, 1);
 	await card.getByRole('button', { name: 'Version actions for 4K' }).click();
 	await page.getByRole('menuitem', { name: 'Remove 4K' }).click();
 	await page.getByTestId('ask-yes').click();

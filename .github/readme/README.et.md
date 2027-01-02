@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> on üks isehostitav rakendus sinu sarjade, filmide ja muusika jaoks.<br>Sirvi nagu voogedastusrakenduses, soovi, mida tahad, ja ülejäänu teeb ta ise.</p>
 
-<p align="center"><b>Umbes 16.1 MB allalaadimist · umbes 93 MiB RAM-i tühikäigul värskel paigaldusel · amd64, arm64, armv7</b><br><sub>Kuus rakendust, mille ta asendab, on kokku 685.0 MB.</sub></p>
+<p align="center"><b>Umbes 19.8 MB allalaadimist · umbes 93 MiB RAM-i tühikäigul värskel paigaldusel · amd64, arm64, armv7</b><br><sub>Kuus rakendust, mille ta asendab, on kokku 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Kiirstart</a> · <a href="#why">Miks</a> · <a href="#what-it-does">Mida ta teeb</a> · <a href="#moving">Import teistest rakendustest</a> · <a href="#manual">Käsiraamat</a> · <a href="#help">Abi</a></p>
 
@@ -100,10 +100,10 @@ Nii ma selle ehitasin.
 
 | Rakendus | Allalaadimine (amd64) | RAM tühikäigul | Valmis |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ja Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ja Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Umbes 43 korda väiksem, 8.5 korda vähem RAM-i ja valmis poole sekundiga. Allalaadimise suurus Docker Hubi järgi (linuxserver.io image'id, amd64), mõõdetud 2026-11-13. RAM ja käivitus mõõdetud 2026-12-06 värsketel paigaldustel, HolyArrs 1.3.28.</sub>
+<sub>Umbes 35 korda väiksem, 8.5 korda vähem RAM-i ja valmis poole sekundiga. Allalaadimise suurus Docker Hubi järgi (linuxserver.io image'id, amd64), mõõdetud 2027-01-01. RAM ja käivitus mõõdetud 2026-12-06 värsketel paigaldustel, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Keegi soovib pealkirja. HolyArrs otsib sinu indekseritest, valib sinu kvaliteedi
 | 🔌 **Vanade rakenduste API** | Seerr, Prowlarr, Bazarr, Unpackerr ja Homepage töötavad edasi, kui selle sisse lülitad. |
 | 🗝️ **API-võtmeid pole vaja** | Pealkirjad, pildid ja edetabelid tulevad HolyArrsi metaandmete serverist. Töötavad ka sinu enda võtmed või server. |
 | 🔒 **Krüpteeritud võtmed** | Salvestatud paroolid ja võtmed on lukustatud peavõtmega, mis asub sinu seadete kaustas. |
-| 🪶 **Pisike** | Umbes 16.1 MB suurune image, milles pole muud kui HolyArrs. |
+| 🪶 **Pisike** | Umbes 19.8 MB suurune image, milles pole muud kui HolyArrs. |
 
 <details>
 <summary><b>Vaata kõiki lehti liikumises</b></summary>

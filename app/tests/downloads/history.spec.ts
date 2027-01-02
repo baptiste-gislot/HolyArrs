@@ -253,7 +253,7 @@ test('media servers: add Jellyfin, test it, a wrong key is said plainly', async 
 	await page.getByLabel('Name', { exact: true }).fill('Lab Jellyfin');
 	await page.getByLabel('Address', { exact: true }).fill(`http://127.0.0.1:${jellyfinPort}`);
 	await page.getByLabel('API key').fill(jellyKey);
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 	const card = page.getByTestId('media-server').filter({ hasText: 'Lab Jellyfin' });
 	await expect(card).toContainText('Told about imports, renames, deletes');
 	await card.getByRole('button', { name: 'Test' }).click();

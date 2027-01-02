@@ -6,6 +6,8 @@ export { jobsDone } from './api.ts';
 export { kindCovers } from './api.ts';
 export { langChoices, langName } from './api.ts';
 export { default as TitleFilter } from './TitleFilter.svelte';
+export { default as MissingList } from './MissingList.svelte';
+export { MissingTitles } from './missing-titles.svelte.ts';
 export { missingName } from './api.ts';
 export { missingQuery } from './api.ts';
 export { missingWords } from './api.ts';

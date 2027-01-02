@@ -117,8 +117,13 @@ func (s *Searcher) showSearchSlots(ctx context.Context, rel domain.Release) (out
 		return nil, nil, nil, false
 	}
 	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: p, Size: rel.Size, Protocol: rel.Protocol}
-	if slices.ContainsFunc(held, func(e mediafiles.EpisodeRef) bool { return e.Season != *part.Number }) {
-		return nil, nil, nil, slices.ContainsFunc(held, func(e mediafiles.EpisodeRef) bool { return e.Season == *part.Number })
+	only := onlySlots(job)
+	searched := func(e mediafiles.EpisodeRef) bool {
+		sl := slots[e.ItemID]
+		return e.Season == *part.Number && (only == nil || sl != nil && only[sl.ID])
+	}
+	if slices.ContainsFunc(held, func(e mediafiles.EpisodeRef) bool { return !searched(e) }) {
+		return nil, nil, nil, slices.ContainsFunc(held, searched)
 	}
 	var heldSlots []int64
 	for _, e := range held {

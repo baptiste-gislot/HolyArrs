@@ -37,12 +37,12 @@ test('add a movie by name with folder, Pick rules and Release gate in under a mi
 	await expect(page).toHaveURL(/\/library\/\d+/);
 	expect(Date.now() - started).toBeLessThan(60_000);
 
-	// The movie page shows the choices and why it waits (its Library tab).
+	// The movie page says it is not out yet (Library tab) and why it waits (Settings tab).
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('The Lantern Keepers');
 	await openLibraryTab(page);
+	await expect(page.getByTestId('lib-pane').getByText('Not out yet').first()).toBeVisible();
 	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('gate-reason')).toContainText('closed until 2031-02-01');
-	await expect(page.getByText('Not out yet').first()).toBeVisible();
 });
 
 test('add by tmdb: and imdb: id; the last Release gate is remembered, the rest start from the Movies and TV defaults', async () => {
@@ -103,8 +103,9 @@ test('Movie page: dates, why, file, refresh and edit', async () => {
 	const lib = await openLibraryTab(page);
 	// Out and kept up to date: HolyArrs is looking, so no gate line (it shows only while HolyArrs waits).
 	await expect(page.getByTestId('gate-reason')).toHaveCount(0);
-	await expect(lib.getByRole('heading', { name: 'File', exact: true })).toBeVisible();
-	await expect(lib.getByText(/no file yet/i).first()).toBeVisible();
+	// Without a file there is only the status card; the File cards show once there is one.
+	await expect(lib.getByTestId('status-card')).toContainText('Not downloaded yet');
+	await expect(lib.getByTestId('version-card')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'More actions' }).click();
 	await page.getByRole('menuitem', { name: 'Refresh details' }).click();
@@ -146,7 +147,7 @@ test('a member sees the movie but none of the staff controls', async ({ browser 
 	await expect(m.getByRole('heading', { level: 1 })).toContainText('The Lantern Keepers');
 	// The Library section (gate, Versions, Releases) is for people who manage the Library.
 	await expect(m.getByTestId('gate-reason')).toHaveCount(0);
-	for (const b of ['Search now', 'Keep up to date', 'Edit', 'Library', 'More actions']) await expect(m.getByRole('button', { name: b, exact: true })).toHaveCount(0);
+	for (const b of ['Search now', 'Keep up to date', 'Edit', 'Library', 'More actions']) await expect(m.getByRole('main').getByRole('button', { name: b, exact: true })).toHaveCount(0);
 	await expect(m.getByRole('heading', { name: 'Releases' })).toHaveCount(0);
 
 	// Search: a Library movie opens its Library page, with no Add for a member.
@@ -166,19 +167,20 @@ test('add a movie with a second 4K Version; the Movie page shows both and can ad
 	await expect(page).toHaveURL(/\/library\/\d+/);
 	await openLibraryTab(page);
 
-	// Every Version is a File card on the Library tab (the main one reads Main copy; one without a file says so).
-	const versions = page.getByTestId('version-card');
+	// Every Version has a row on the Library tab. File cards show only once one of them has a file.
+	const versions = page.getByTestId('movie-versions').getByTestId('version');
 	await expect(versions).toHaveCount(2);
-	await expect(versions.nth(0)).toContainText('Main copy');
+	await expect(versions.nth(0)).toContainText('Main');
 	await expect(versions.nth(1)).toContainText('4K');
-	await expect(versions.nth(1)).toContainText('no file yet');
+	await expect(page.getByTestId('version-card')).toHaveCount(0);
 
-	// A third Version from Add a version beside the File cards, then take it off again.
-	await page.getByRole('button', { name: 'Add a version', exact: true }).click();
+	// A third Version from Add a version above the rows, then take it off again.
+	await page.getByTestId('movie-versions').getByRole('button', { name: 'Add', exact: true }).click();
 	const vd = page.getByRole('dialog');
 	await vd.getByLabel('Version name').fill('Small');
-	await vd.getByRole('button', { name: 'Add version' }).click();
+	await vd.getByRole('button', { name: 'Add copy' }).click();
 	await expect(versions).toHaveCount(3);
+	await versions.filter({ hasText: 'Small' }).locator('summary').click();
 	await page.getByRole('button', { name: 'Version actions for Small' }).click();
 	await page.getByRole('menuitem', { name: 'Remove Small' }).click();
 	// #1630: the question uses the menu's word and says the files stay.
@@ -188,6 +190,7 @@ test('add a movie with a second 4K Version; the Movie page shows both and can ad
 	await expect(versions).toHaveCount(2);
 	await expect(page.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
 	// The main copy has its download settings, and Remove while it holds no file.
+	await versions.first().locator('summary').click();
 	await page.getByRole('button', { name: /^Version actions for Main/ }).click();
 	await expect(page.getByRole('menuitem', { name: 'Download settings' })).toBeVisible();
 	await expect(page.getByRole('menuitem', { name: 'Remove Main' })).toBeVisible();
@@ -461,18 +464,18 @@ test('Explore keeps the selected tab and genre across Back and Forward from a mo
 	await p.evaluate(() => localStorage.removeItem('holyarrs.explore.type'));
 
 	const tabRadio = (name: string) => p.getByTestId('explore-type').getByRole('radio', { name });
-	const genreBtn = () => p.getByTestId('genre-picker').getByRole('button').first();
+	const genrePage = () => p.getByRole('heading', { name: 'Action picks' });
 	const iron = () => p.getByRole('main').getByRole('link', { name: /Iron Lullaby/ }).first();
 	const onIron = () => expect(p.getByRole('heading', { level: 1, name: 'Iron Lullaby' })).toBeVisible();
 
 	await p.goto('/explore');
 	await tabRadio('Movies').click();
 	await expect(p).toHaveURL(/\/explore\?.*type=movies/);
-	await expect(genreBtn()).toBeVisible();
-	await genreBtn().click();
-	await p.getByTestId('music-genre-tiles').getByRole('link', { name: 'Action', exact: true }).click();
+	await expect(p.getByRole('heading', { name: 'Featured movies' })).toBeVisible();
+	// A genre page opens from its address (the Filters sheet's genres narrow the catalog instead).
+	await p.goto('/explore?type=movies&genre=28');
 	await expect(p).toHaveURL(/\/explore\?.*type=movies.*genre=28/);
-	await expect(genreBtn()).toHaveText('Action');
+	await expect(genrePage()).toBeVisible();
 	await expect(iron()).toBeVisible();
 	await iron().click();
 	await expect(p).toHaveURL(/\/title\/movie\/900011/);
@@ -480,7 +483,7 @@ test('Explore keeps the selected tab and genre across Back and Forward from a mo
 	await p.goBack();
 	await expect(p).toHaveURL(/\/explore\?.*type=movies.*genre=28/);
 	await expect(tabRadio('Movies')).toBeChecked();
-	await expect(genreBtn()).toHaveText('Action');
+	await expect(genrePage()).toBeVisible();
 	await expect(iron()).toBeVisible();
 	await p.goForward();
 	await expect(p).toHaveURL(/\/title\/movie\/900011/);
@@ -488,7 +491,7 @@ test('Explore keeps the selected tab and genre across Back and Forward from a mo
 	await p.goBack();
 	await expect(p).toHaveURL(/\/explore\?.*type=movies.*genre=28/);
 	await expect(tabRadio('Movies')).toBeChecked();
-	await expect(genreBtn()).toHaveText('Action');
+	await expect(genrePage()).toBeVisible();
 	await expect(iron()).toBeVisible();
 
 	await p.goto('/explore?type=movies');

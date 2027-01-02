@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> uhlelo olulodwa oluzisingathayo lwemibukiso yakho, ama-movie nomculo.<br>Phequlula njengasohlelweni lokusakaza, cela okufunayo, bese yona inakekela okunye.</p>
 
-<p align="center"><b>Cishe u-16.1 MB ukulanda · cishe u-93 MiB we-RAM uma ingenzi lutho ekufakweni okusha · amd64, arm64, armv7</b><br><sub>Izinhlelo eziyisithupha esizithathela indawo zilanda u-685.0 MB zihlangene.</sub></p>
+<p align="center"><b>Cishe u-19.8 MB ukulanda · cishe u-93 MiB we-RAM uma ingenzi lutho ekufakweni okusha · amd64, arm64, armv7</b><br><sub>Izinhlelo eziyisithupha esizithathela indawo zilanda u-697.1 MB zihlangene.</sub></p>
 
 <p align="center"><a href="#quick-start">Qala ngokushesha</a> · <a href="#why">Kungani</a> · <a href="#what-it-does">Okwenzayo</a> · <a href="#moving">Ukusuka kwezinye izinhlelo</a> · <a href="#manual">Incwadi yemiyalelo</a> · <a href="#help">Usizo</a></p>
 
@@ -101,10 +101,10 @@ Ngakho ngaluakha.
 
 | Uhlelo | Ukulanda (amd64) | I-RAM uma ingenzi lutho | Ilunga ngo |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr kanye ne-Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr kanye ne-Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Incane cishe izikhathi ezingu-43, isebenzisa i-RAM encane izikhathi ezingu-8.5, futhi ilunga ngengxenye yomzuzwana. Usayizi wokulanda njengoba ukhonjiswa ku-Docker Hub (izithombe ze-linuxserver.io, amd64), kukalwe ngo-2026-11-13. I-RAM nokuqala kukalwe ngo-2026-12-06 ekufakweni okusha, HolyArrs 1.3.28.</sub>
+<sub>Incane cishe izikhathi ezingu-35, isebenzisa i-RAM encane izikhathi ezingu-8.5, futhi ilunga ngengxenye yomzuzwana. Usayizi wokulanda njengoba ukhonjiswa ku-Docker Hub (izithombe ze-linuxserver.io, amd64), kukalwe ngo-2027-01-01. I-RAM nokuqala kukalwe ngo-2026-12-06 ekufakweni okusha, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Umuntu othile ucela isihloko. I-HolyArrs isesha kuma-indexer akho, ikhethe ukukh
 | 🔌 **I-API yezinhlelo ezindala** | I-Seerr, Prowlarr, Bazarr, Unpackerr ne-Homepage ziqhubeka zisebenza uma usuyivulile. |
 | 🗝️ **Akudingeki okhiye be-API** | Izihloko, imidwebo namashadi kuvela kuseva ye-metadata ye-HolyArrs. Okhiye bakho noma iseva yakho nakho kuyasebenza. |
 | 🔒 **Okhiye ababethelwe** | Amaphasiwedi nokhiye abagciniwe bakhiywe ngokhiye omkhulu ohlala kufolda yakho ye-config. |
-| 🪶 **Incane kakhulu** | Isithombe esicishe sibe ngu-16.1 MB esingenalutho ngaphakathi ngaphandle kwe-HolyArrs. |
+| 🪶 **Incane kakhulu** | Isithombe esicishe sibe ngu-19.8 MB esingenalutho ngaphakathi ngaphandle kwe-HolyArrs. |
 
 <details>
 <summary><b>Bona yonke ikhasi linyakaza</b></summary>

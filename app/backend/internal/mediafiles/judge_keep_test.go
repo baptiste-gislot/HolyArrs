@@ -79,6 +79,38 @@ func TestKeepListChecked(t *testing.T) {
 	}
 }
 
+// A copy that is better is never called one as good.
+func TestNoGainNamesABetterCopy(t *testing.T) {
+	rules := keepRules("quality_then_points")
+	noRemux := keepRules("quality_then_points")
+	noRemux.Steps = noRemux.Steps[1:]
+	rules.Steps = append([]Step{{Quality: "1080p_web", Allowed: true}}, rules.Steps...)
+	rel := func(name string) ReleaseFacts {
+		return ReleaseFacts{Name: name, Parse: releasename.Parse(name, hintsFor(rules))}
+	}
+	const web, remux = "Some.Show.S01.1080p.WEB-DL.H.264-GRP", "Some.Show.S01E02.1080p.BluRay.REMUX.AVC-GRP"
+	for _, c := range []struct {
+		name   string
+		rules  PickRulesBody
+		rel    string
+		cur    string
+		points int // more points for the copy in place
+		want   string
+	}{
+		{"higher quality", rules, web, remux, 0, "already has a better copy"},
+		{"quality these rules leave out", noRemux, web, remux, 0, "already has a better copy"},
+		{"same quality, more points", rules, web, "Some.Show.S01E02.1080p.WEB-DL.H.264-OTHER", 5, "already has a better copy"},
+		{"same quality", rules, web, "Some.Show.S01E02.1080p.WEB-DL.H.264-OTHER", 0, "already has a copy as good"},
+		{"the same release", rules, web, web, 5, "already has a copy as good"},
+	} {
+		cur := CurrentOf(c.cur, 0, time.Time{}, c.rules)
+		cur.Release, cur.Points = c.cur, cur.Points+c.points
+		if got := NoGain(rel(c.rel), c.rules, &cur); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // A pack or album that skips a file for a kept trait names the trait.
 func TestGainsWhyNamesKeptTrait(t *testing.T) {
 	rules := keepRules("quality_then_points", "atmos")

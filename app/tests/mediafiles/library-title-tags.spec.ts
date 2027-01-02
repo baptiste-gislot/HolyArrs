@@ -44,7 +44,7 @@ test('Tags typed on a movie’s Library tab are saved on the title, and a tag ta
 
 	// The row shows what was saved after a reload.
 	await page.reload();
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('tags-row')).toContainText('ua-dub');
 	await expect(page.getByTestId('tags-row')).toContainText('toloka');
 

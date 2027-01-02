@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allChosen, chooseWarnings, facts, feedMinutesOk, keyReasons, languagesOf, listedName, pager, releaseAge, sortReleases, sourcesOf, verdict, verdictTone, withForced } from './releases.ts';
+import { allChosen, chooseWarnings, decidingReasons, facts, feedMinutesOk, keyReasons, languagesOf, listedName, pager, releaseAge, sortReleases, sourcesOf, verdict, verdictTone, withForced } from './releases.ts';
 import type { ReleaseView } from '../core/types.ts';
 import type { SearchView } from '../core/types.ts';
 
@@ -62,6 +62,25 @@ describe('choosing', () => {
 		expect(chooseWarnings(rel({ gate_skipped: true }))[0]).toContain('Release gate is skipped');
 		expect(chooseWarnings(rel(), 'not_out_yet')[0]).toContain('Release gate is skipped');
 		expect(chooseWarnings(rel(), 'in_library')[0]).toContain('replace');
+	});
+	it('says before a forced pick what a season pack takes besides', () => {
+		const no = { code: 'match.pack_share', effect: 'fail', text: 'not every episode would gain: S01E01-E11 already have a copy as good' };
+		const size = { code: 'size.too_small', effect: 'fail', text: 'too small' };
+		const also = { code: 'match.replaces_too', effect: 'warn', text: 'choosing it replaces S01E01-E11, also better copies' };
+		const kept = { code: 'match.protected_copies', effect: 'warn', text: 'S01E12 has a protected copy and stays' };
+		const pack = { needs_force: true, slot_ids: [1, 2, 3], episode: 'S01 (11 episodes)' };
+		const lines = ['Choosing it replaces S01E01-E11, also better copies.', 'S01E12 has a protected copy and stays.'];
+		const none = { code: 'match.no_gain', effect: 'fail', text: 'not better than the copies in place of what was searched for' };
+		expect(chooseWarnings(rel({ ...pack, reasons: [no, also, kept] }), undefined, true)).toEqual(lines);
+		expect(chooseWarnings(rel({ ...pack, reasons: [none, also, kept] }), undefined, true)).toEqual(lines);
+		// Another reason it did not pass is still said, and so is all of it without the line.
+		expect(chooseWarnings(rel({ ...pack, reasons: [no, size, also, kept] }), undefined, true)).toEqual(['It did not pass: too small. Choosing it overrides that.', ...lines]);
+		const before = chooseWarnings(rel({ ...pack, reasons: [no] }), undefined, true);
+		expect(before[0]).toContain('not every episode would gain');
+		expect(before[1]).toBe('One download fills S01 (11 episodes).');
+		// A row shows two reasons: what a forced pick replaces is always one.
+		expect(decidingReasons([no, size, also])).toEqual([no, also]);
+		expect(decidingReasons([kept, no, size])).toEqual([no, size]);
 	});
 	it('speaks of episodes for a show', () => {
 		expect(chooseWarnings(rel(), 'not_out_yet', true)[0]).toBe('This episode has not aired yet; choosing it skips that check.');

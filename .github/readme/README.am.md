@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> ለትርኢቶችዎ፣ ለፊልሞችዎ እና ለሙዚቃዎ አንድ በራስዎ የሚያስተናግዱት መተግበሪያ ነው።<br>እንደ ስትሪሚንግ መተግበሪያ ያስሱ፣ የሚፈልጉትን ይጠይቁ፣ የቀረውን እሱ ይሰራዋል።</p>
 
-<p align="center"><b>ለማውረድ ወደ 16.1 MB ገደማ · በአዲስ ጭነት ላይ ስራ ፈት ሲሆን ወደ 93 MiB RAM ገደማ · amd64፣ arm64፣ armv7</b><br><sub>የሚተካቸው ስድስቱ መተግበሪያዎች በአንድ ላይ 685.0 MB ያወርዳሉ።</sub></p>
+<p align="center"><b>ለማውረድ ወደ 19.8 MB ገደማ · በአዲስ ጭነት ላይ ስራ ፈት ሲሆን ወደ 93 MiB RAM ገደማ · amd64፣ arm64፣ armv7</b><br><sub>የሚተካቸው ስድስቱ መተግበሪያዎች በአንድ ላይ 697.1 MB ያወርዳሉ።</sub></p>
 
 <p align="center"><a href="#quick-start">ፈጣን ጅምር</a> · <a href="#why">ለምን</a> · <a href="#what-it-does">ምን ይሰራል</a> · <a href="#moving">ከሌሎች መተግበሪያዎች መዛወር</a> · <a href="#manual">መመሪያ</a> · <a href="#help">እርዳታ</a></p>
 
@@ -101,10 +101,10 @@ docker compose up -d
 
 | መተግበሪያ | ማውረድ (amd64) | ስራ ፈት RAM | ዝግጁ የሚሆንበት |
 |---|---|---|---|
-| Sonarr፣ Radarr፣ Lidarr፣ Prowlarr፣ Bazarr እና Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr፣ Radarr፣ Lidarr፣ Prowlarr፣ Bazarr እና Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>ወደ 43 እጥፍ ያነሰ፣ 8.5 እጥፍ ያነሰ RAM፣ በግማሽ ሰከንድ ዝግጁ። የማውረድ መጠን በDocker Hub ላይ እንደሚታየው (የlinuxserver.io ምስሎች፣ amd64)፣ 2026-11-13 የተለካ። RAM እና የመነሻ ጊዜ 2026-12-06 በአዲስ ጭነቶች ላይ የተለኩ፣ HolyArrs 1.3.28።</sub>
+<sub>ወደ 35 እጥፍ ያነሰ፣ 8.5 እጥፍ ያነሰ RAM፣ በግማሽ ሰከንድ ዝግጁ። የማውረድ መጠን በDocker Hub ላይ እንደሚታየው (የlinuxserver.io ምስሎች፣ amd64)፣ 2027-01-01 የተለካ። RAM እና የመነሻ ጊዜ 2026-12-06 በአዲስ ጭነቶች ላይ የተለኩ፣ HolyArrs 1.3.28።</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ docker compose up -d
 | 🔌 **የድሮ መተግበሪያዎች API** | ካበሩት በኋላ Seerr፣ Prowlarr፣ Bazarr፣ Unpackerr እና Homepage መስራታቸውን ይቀጥላሉ። |
 | 🗝️ **የAPI ቁልፎች አያስፈልጉም** | ርዕሶች፣ ምስሎች እና ገበታዎች ከHolyArrs ሜታዳታ አገልጋይ ይመጣሉ። የራስዎ ቁልፎች ወይም አገልጋይም ይሰራሉ። |
 | 🔒 **የተመሰጠሩ ቁልፎች** | የተቀመጡ የይለፍ ቃሎች እና ቁልፎች በconfig አቃፊዎ ውስጥ ባለ ዋና ቁልፍ ተቆልፈዋል። |
-| 🪶 **በጣም ትንሽ** | ከHolyArrs በቀር ምንም የሌለበት ወደ 16.1 MB የሚጠጋ ምስል። |
+| 🪶 **በጣም ትንሽ** | ከHolyArrs በቀር ምንም የሌለበት ወደ 19.8 MB የሚጠጋ ምስል። |
 
 <details>
 <summary><b>እያንዳንዱን ገጽ በእንቅስቃሴ ይመልከቱ</b></summary>

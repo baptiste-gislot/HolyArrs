@@ -205,7 +205,7 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 	var filters []slotFilter
 	oneEpisode := false
 	for _, f := range []struct{ param, cond string }{{"slot_id", " AND s.id = ?"}, {"item_id", " AND i.id = ?"},
-		{"season", " AND json_extract(i.numbers, '$.season') = ?"}, {"version_id", " AND s.version_id = ?"}, {"album_id", " AND i.part_id = ?"}} {
+		{"season", " AND " + mediafiles.OrderSeasonSQL(t.FollowsOrder(), "i")}, {"version_id", " AND s.version_id = ?"}, {"album_id", " AND i.part_id = ?"}} {
 		sid := r.URL.Query().Get(f.param)
 		if sid == "" {
 			continue
@@ -215,7 +215,11 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 			webserver.Fail(w, http.StatusBadRequest, f.param+" must be a number")
 			return
 		}
-		filters = append(filters, slotFilter{cond: f.cond, id: id})
+		args := []any{id}
+		if f.param == "season" {
+			args = mediafiles.OrderSeasonArgs(t.FollowsOrder(), id)
+		}
+		filters = append(filters, slotFilter{cond: f.cond, args: args})
 		oneEpisode = oneEpisode || f.param == "slot_id" || f.param == "item_id"
 	}
 	var sourceID int64
@@ -256,7 +260,11 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, x := range rels {
-			out = append(out, releaseView(x))
+			v := releaseView(x)
+			if oneEpisode {
+				v = forOneEpisode(v, only)
+			}
+			out = append(out, v)
 		}
 		h.named(r.Context(), out)
 		out = limitViews(r.Context(), db, out, time.Now().UTC())

@@ -43,7 +43,7 @@
 
 <p align="center">A <b>HolyArrs</b> egy saját szerveren futtatott app a sorozataidhoz, filmjeidhez és zenéidhez.<br>Böngéssz benne, mint egy streaming appban, kérd, amit szeretnél, a többit pedig elintézi.</p>
 
-<p align="center"><b>Kb. 16.1 MB letöltés · kb. 93 MiB RAM üresjáratban friss telepítésen · amd64, arm64, armv7</b><br><sub>A hat app, amelyet kivált, együtt 685.0 MB.</sub></p>
+<p align="center"><b>Kb. 19.8 MB letöltés · kb. 93 MiB RAM üresjáratban friss telepítésen · amd64, arm64, armv7</b><br><sub>A hat app, amelyet kivált, együtt 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Gyors indítás</a> · <a href="#why">Miért</a> · <a href="#what-it-does">Mit tud</a> · <a href="#moving">Átállás más appokról</a> · <a href="#manual">A kézikönyv</a> · <a href="#help">Segítség</a></p>
 
@@ -100,10 +100,10 @@ Egy appot akartam. Egy bejelentkezést, egy portot, egy helyet, ahol körülnéz
 
 | App | Letöltés (amd64) | RAM üresjáratban | Kész ennyi idő alatt |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr és Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr és Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Kb. 43-szor kisebb, 8.5-ször kevesebb RAM, és fél másodperc alatt kész. Letöltési méret a Docker Hub szerint (linuxserver.io image-ek, amd64), mérve 2026-11-13-án. RAM és indulás mérve 2026-12-06-án friss telepítéseken, HolyArrs 1.3.28.</sub>
+<sub>Kb. 35-szor kisebb, 8.5-ször kevesebb RAM, és fél másodperc alatt kész. Letöltési méret a Docker Hub szerint (linuxserver.io image-ek, amd64), mérve 2027-01-01-án. RAM és indulás mérve 2026-12-06-án friss telepítéseken, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Valaki kér egy címet. A HolyArrs végigkeresi az indexereidet, a Minőségi sz
 | 🔌 **API a korábbi appokhoz** | A Seerr, a Prowlarr, a Bazarr, az Unpackerr és a Homepage tovább működik, ha bekapcsolod. |
 | 🗝️ **Nem kellenek API-kulcsok** | A címek, a borítók és a toplisták a HolyArrs metaadat-szerveréről jönnek. Saját kulcsokkal vagy saját szerverrel is megy. |
 | 🔒 **Titkosított kulcsok** | A tárolt jelszavakat és kulcsokat egy főkulcs zárja le, amely a konfigurációs mappádban van. |
-| 🪶 **Apró** | Egy kb. 16.1 MB-os image, amelyben csak a HolyArrs van. |
+| 🪶 **Apró** | Egy kb. 19.8 MB-os image, amelyben csak a HolyArrs van. |
 
 <details>
 <summary><b>Nézd meg az összes oldalt mozgásban</b></summary>

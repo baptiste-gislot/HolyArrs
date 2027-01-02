@@ -57,7 +57,22 @@ var (
 // siteTags are sites whose tag ends a name in brackets.
 var siteTags = setOf("rarbg", "eztv", "ettv", "tgx", "yts")
 
-var videoExt = map[string]bool{"mkv": true, "mp4": true, "avi": true, "m4v": true, "wmv": true, "mov": true, "webm": true, "mpg": true, "mpeg": true, "strm": true}
+var videoExt = map[string]bool{"mkv": true, "mp4": true, "avi": true, "m4v": true, "wmv": true, "mov": true, "webm": true, "mpg": true, "mpeg": true, "divx": true, "strm": true}
+
+// reEndNumber is a running number at the end. Right after it "DIVX" is the
+// file's extension in any case: "[G] Show - 05.DIVX".
+var reEndNumber = regexp.MustCompile(`[\s_]-[\s_]+\d{2,3}(?:v\d)?$`)
+
+// reEndYear is a year at the end. "divx" right after it is the codec, as
+// cutting it off as an extension would lose the year: "heat.1995.divx", "Heat [1995].divx".
+var reEndYear = regexp.MustCompile(`(?:^|\D)(?:19|20)\d\d\W*$`)
+
+// isVideoExt says ext is a video file's extension. "DivX" ends release names
+// as the codec ("DVDRip.DivX"), so only a lower-case "divx" is one.
+func isVideoExt(ext string) bool {
+	low := strings.ToLower(ext)
+	return videoExt[low] && (low != "divx" || ext == low)
+}
 
 var exeExt = setOf("exe", "scr", "bat", "cmd", "msi", "msp", "lnk", "js", "jse", "vbs", "vbe", "ps1", "psm1", "com", "pif",
 	"hta", "jar", "wsf", "wsh", "cpl", "msc", "reg", "scf", "inf", "application", "gadget", "appref-ms", "dll", "sys")
@@ -171,6 +186,8 @@ type Hints struct {
 	// tagCut says an edition or ID tag was taken out of the name, so a bare year
 	// may now end it. No more tags are taken out then.
 	tagCut bool
+	// divxFile says a ".divx" extension was taken off the name.
+	divxFile bool
 }
 
 // Result is a parsed Release name.
@@ -243,6 +260,14 @@ type ShowNumbers struct {
 	// S05"): it must be the one releases use for the season named. Beside
 	// running numbers it is the season named, which must have all of them.
 	SeasonGiven int `json:"-"`
+	// NoSeason says a whole show was read from a name that gives no season
+	// ("[Group] Show [1080p]"), so it says which episodes it holds only for a
+	// show of one season.
+	NoSeason bool `json:"-"`
+	// AfterWords says a run of episodes was read from behind other words
+	// ("Show Español DUB 01-161"), so where the show's name ends is a guess
+	// until every Library name has been tried.
+	AfterWords bool `json:"-"`
 }
 
 // IsShow says whether the name is a show Release (any kind but movie).
@@ -305,21 +330,26 @@ func Parse(name string, h Hints) Result {
 	}
 
 	// Known extensions at the end. A program extension after a video one hides a program.
-	sawExe, tsOver, file := false, false, false
+	// ".com" right before the video one is a site's address (#3571).
+	sawExe, tsOver, file, media := false, false, false, false
 	for {
 		i := strings.LastIndexByte(s, '.')
 		if i < 0 {
 			break
 		}
 		ext := strings.ToLower(s[i+1:])
+		site := media && ext == "com"
+		media = videoExt[ext] || ext == "ts" || ext == "m2ts"
 		switch {
+		case site:
 		case exeExt[ext]:
 			sawExe = true
-		case (ext == "ts" || ext == "m2ts") && (videoExt[strings.ToLower(s[strings.LastIndexByte(s[:i], '.')+1:i])] || s[i+1:] == ext):
+		case (ext == "ts" || ext == "m2ts") && (isVideoExt(s[strings.LastIndexByte(s[:i], '.')+1:i]) || s[i+1:] == ext):
 			// "x.mkv.ts" and a lower-case "x.ts" file (#1615): the ".ts" is an
 			// extension, not telesync; scene names write telesync as "TS".
 			tsOver = true
-		case videoExt[ext]:
+		case isVideoExt(s[i+1:]) && !(ext == "divx" && reEndYear.MatchString(s[:i])), ext == "divx" && reEndNumber.MatchString(s[:i]):
+			h.divxFile = h.divxFile || ext == "divx"
 			if sawExe {
 				flags["double_extension"] = true
 			}

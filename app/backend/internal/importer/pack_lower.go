@@ -20,13 +20,13 @@ import (
 // file's real size over its name. It replaces a copy in place only when it
 // is better than that copy, and single releases keep the refusal.
 
-// packActual returns the class a pack's file is judged by when it is below the
-// size p claims, else 0, and the step that class is. p is the file's parse
-// with the release's quality filled in; a file named 1440p keeps that size, so
-// the claim is compared with the class (1080p), as it always was.
+// packActual returns the class a pack's file is judged by and the step that
+// class is, else 0. p is the file's parse with the release's quality filled
+// in. A file named below its own picture is left out from 720p up; below that
+// the sizes are all SD, so the name may say less.
 func packActual(p releasename.Result, facts map[string]any) (int, string) {
 	real := pictureOf(facts).class()
-	if real <= 0 || p.Resolution.Value <= real {
+	if real <= 0 || (real >= 720 && p.Resolution.Value < real) {
 		return 0, ""
 	}
 	p.Resolution = releasename.Field[int]{Value: real, Conf: releasename.Sure}
@@ -34,9 +34,10 @@ func packActual(p releasename.Result, facts map[string]any) (int, string) {
 }
 
 // packSmaller settles a pack file lieWhy refused for why. Only a file whose
-// picture measured smaller than its name (smaller) is taken as its class: when
-// the Pick rules allow that step and it beats the copies in place. When the
-// rules leave the step out, the reason names it; anything else keeps why.
+// picture measured smaller than the size claimed (smaller) is taken as its
+// class: when the Pick rules allow that step and it beats the copies in place.
+// When the rules leave the step out, the reason names it; anything else keeps
+// why.
 func packSmaller(why string, smaller bool, p releasename.Result, pr mediafiles.PickRules, facts map[string]any, olds []mediafiles.File) (int, string) {
 	if !smaller {
 		return 0, why

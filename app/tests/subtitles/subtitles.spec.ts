@@ -238,6 +238,8 @@ test('Missing subtitles: every movie missing Spanish, by show too, and Search al
 	// Named from the list, the box carries the year as the option does; named from the rows, it has none.
 	const fennelYear = /^Fennel Clock \(\d{4}\)$/;
 	const options = page.getByRole('listbox', { name: 'Movie or show' }).getByRole('option');
+	// The address follows the filters a moment later; a reload before that brings the old ones back.
+	await expect(page).not.toHaveURL(/language=|kind=/);
 	let read = rowsRead();
 	await page.reload();
 	await read;
@@ -281,15 +283,15 @@ test('Missing subtitles: every movie missing Spanish, by show too, and Search al
 	await page.getByLabel('Language').selectOption('es');
 	await read;
 	expect(listReads).toBe(0);
-	// A filter that leaves its rows out keeps the name, still with no list read.
-	read = rowsRead();
+	// Its own kind keeps it; the other one goes back to all of them, not to an empty page.
+	await page.getByLabel('Kind').selectOption('episode');
+	await expect(page).toHaveURL(new RegExp(`kind=episode&title=${fennel}`));
 	await page.getByLabel('Kind').selectOption('movie');
-	await read;
-	await expect(page.getByTestId('missing-subtitle')).toHaveCount(0);
-	await expect(box).toHaveValue('Fennel Clock');
+	await expect(page).not.toHaveURL(/title=/);
+	await expect(box).toHaveValue('');
+	await expect(rows.filter({ hasText: 'Quill Atlas' })).toHaveCount(1);
 	expect(listReads).toBe(0);
-	await page.getByLabel('Kind').selectOption('');
-	await page.getByLabel('Language').selectOption('');
+	await page.goto(`/library/missing-subtitles?title=${fennel}`);
 	await expect(rows).toHaveCount(2);
 	await axe(page, 'missing subtitles');
 
@@ -429,6 +431,225 @@ test('Missing subtitles: after the live stream may have missed news, the title l
 	await expect(box).toHaveValue('?');
 	await expect(p).toHaveURL(/title=902(&|$)/);
 	await p.context().close();
+});
+
+test('Missing subtitles: the title list keeps to the kind picked beside it', async ({ browser }) => {
+	const p = await fresh(browser);
+	await signIn(p, owner());
+	let listReads = 0;
+	await p.route(/titles_only=1/, (route) => {
+		listReads++;
+		return route.fulfill({ json: { titles: [title(901, 'Alder Bay'), { ...title(902, 'Birch Hollow'), kind: 'show' }] } });
+	});
+	await p.goto('/library/missing-subtitles?kind=movie');
+	const box = p.getByRole('combobox', { name: 'Movie or show' });
+	const options = p.getByRole('listbox', { name: 'Movie or show' }).getByRole('option');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Alder Bay/]);
+	await box.fill('birch');
+	await expect(options).toHaveText(['All of them']);
+	await box.press('Escape');
+	await p.getByLabel('Kind').selectOption('episode');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Birch Hollow/]);
+	await box.press('Escape');
+	await p.getByLabel('Kind').selectOption('');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Alder Bay/, /^Birch Hollow/]);
+	// The one list serves every kind.
+	expect(listReads).toBe(1);
+	await p.context().close();
+});
+
+test('Missing subtitles: the title list keeps to the language picked beside it', async ({ browser }) => {
+	const p = await fresh(browser);
+	await signIn(p, owner());
+	await p.route(/titles_only=1/, (route) => route.fulfill({ json: { titles: [{ ...title(901, 'Alder Bay'), languages: ['en'] }, { ...title(902, 'Birch Hollow'), languages: ['es'] }, { ...title(903, 'Cedar Point'), kind: 'show', languages: ['es'] }] } }));
+	await p.goto('/library/missing-subtitles?language=es');
+	const box = p.getByRole('combobox', { name: 'Movie or show' });
+	const options = p.getByRole('listbox', { name: 'Movie or show' }).getByRole('option');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Birch Hollow/, /^Cedar Point/]);
+	await box.press('Escape');
+	// With a kind as well, both narrow the list.
+	await p.getByLabel('Kind').selectOption('movie');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Birch Hollow/]);
+	await box.press('Escape');
+	await p.getByLabel('Language').selectOption('en');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Alder Bay/]);
+	await box.press('Escape');
+	await p.getByLabel('Language').selectOption('');
+	await p.getByLabel('Kind').selectOption('');
+	await box.click();
+	await expect(options).toHaveText(['All of them', /^Alder Bay/, /^Birch Hollow/, /^Cedar Point/]);
+	await p.context().close();
+});
+
+// One show, 902, missing Spanish only: any other language, or Movies, has no rows of it.
+async function oneShow(browser: Browser) {
+	const p = await fresh(browser);
+	await signIn(p, owner());
+	const row = { file_id: 1, language: 'es', forced: false, hearing_impaired: false, title_id: 902, title: 'Birch Hollow', kind: 'episode', season: 1, episode: 1, state: 'wanted' };
+	await p.route(/missing\?.*titles=0/, (route) => {
+		const q = new URL(route.request().url()).searchParams;
+		const rows = (q.get('language') ?? 'es') !== 'es' || q.get('kind') === 'movie' ? [] : [row];
+		return route.fulfill({ json: { missing: rows, total: rows.length } });
+	});
+	await p.route(/titles_only=1/, (route) => route.fulfill({ json: { titles: [{ ...title(902, 'Birch Hollow'), kind: 'show', languages: ['es'] }] } }));
+	return p;
+}
+
+// The page had the title's row, so the clearing does not wait for the title list.
+for (const list of ['is slow', 'failed']) {
+	test(`Missing subtitles: the other kind drops the chosen title after a language hid its rows, while the title list ${list}`, async ({ browser }) => {
+		const p = await oneShow(browser);
+		await p.route(/titles_only=1/, (route) => (list === 'failed' ? route.fulfill({ status: 500, json: { error: 'down' } }) : undefined));
+		await p.goto('/library/missing-subtitles?title=902');
+		await expect(p.getByTestId('missing-subtitle')).toHaveCount(1);
+		await p.getByLabel('Language').selectOption('en');
+		await expect(p.getByTestId('missing-subtitle')).toHaveCount(0);
+		await p.getByLabel('Kind').selectOption('movie');
+		await expect(p).not.toHaveURL(/title=/);
+		await p.context().close();
+	});
+}
+
+test('Missing subtitles: the other kind drops the chosen title on a page opened with a language that hides it', async ({ browser }) => {
+	const p = await oneShow(browser);
+	await p.goto('/library/missing-subtitles?language=en&title=902');
+	await expect(p.getByRole('combobox', { name: 'Movie or show' })).toHaveValue('Birch Hollow');
+	// Its own kind keeps it.
+	await p.getByLabel('Kind').selectOption('episode');
+	await expect(p).toHaveURL(/title=902/);
+	await p.getByLabel('Kind').selectOption('movie');
+	await expect(p).not.toHaveURL(/title=/);
+	await p.context().close();
+});
+
+test('Missing subtitles: after two quick filter changes the late answer to the first does not replace the rows', async ({ browser }) => {
+	const p = await oneShow(browser);
+	await p.goto('/library/missing-subtitles');
+	await expect(p.getByTestId('missing-subtitle')).toHaveCount(1);
+	let late = () => {};
+	const held = new Promise<void>((done) => (late = done));
+	await p.route(/missing\?language=es&(?!.*kind=)/, async (route) => {
+		await held;
+		await route.fallback();
+	});
+	await p.getByLabel('Language').selectOption('es');
+	await p.getByLabel('Kind').selectOption('movie');
+	await expect(p.getByTestId('missing-subtitle')).toHaveCount(0);
+	const answer = p.waitForResponse((r) => r.url().includes('language=es') && !r.url().includes('kind='));
+	late();
+	await answer;
+	await p.waitForTimeout(300);
+	await expect(p.getByTestId('missing-subtitle')).toHaveCount(0);
+	await p.context().close();
+});
+
+test('Missing subtitles on a phone: one row for each movie or show, artwork and name only, and a card with the rest', async ({ browser }) => {
+	const ph = await fresh(browser, 390);
+	await signIn(ph, owner());
+	const one = { forced: false, hearing_impaired: false, state: 'wanted', tries: 0 };
+	const show = { ...one, title_id: 902, title: 'Birch Hollow', kind: 'episode', season: 1 };
+	const movie = { ...one, title_id: 903, title: 'Cedar Point', kind: 'movie', item_id: 30 };
+	// The show misses two episodes, one of them in two languages. The movie has two versions: both miss Spanish, one also for the hearing impaired.
+	let missing = [
+		{ ...show, file_id: 1, item_id: 11, episode: 1, language: 'en' },
+		{ ...show, file_id: 1, item_id: 11, episode: 1, language: 'es', tries: 2 },
+		{ ...show, file_id: 2, item_id: 12, episode: 2, language: 'es' },
+		{ ...movie, file_id: 3, language: 'es' },
+		{ ...movie, file_id: 4, language: 'es' },
+		{ ...movie, file_id: 4, language: 'es', hearing_impaired: true },
+		{ ...movie, file_id: 5, item_id: 50, title_id: 905, title: 'Elm Ridge', language: 'es' }
+	];
+	const long = { ...title(901, 'The Extraordinarily Long and Winding Adventures of the Northern Lighthouse Keepers'), kind: 'show', languages: ['en'] };
+	const titles = () => [long, ...[902, 903, 905].flatMap((id) => {
+		const mine = missing.filter((m) => m.title_id === id);
+		return mine.length ? [{ ...title(id, mine[0].title), kind: mine[0].kind === 'movie' ? 'movie' : 'show', count: mine.length, languages: [...new Set(mine.map((m) => m.language))] }] : [];
+	})];
+	await ph.route(/titles_only=1/, (route) => route.fulfill({ json: { titles: titles() } }));
+	await ph.route(/missing\?.*titles=0/, (route) => {
+		const id = Number(new URL(route.request().url()).searchParams.get('title'));
+		const rows = missing.filter((m) => !id || m.title_id === id);
+		return route.fulfill({ json: { missing: rows, total: rows.length } });
+	});
+	// The live stream says nothing until a subtitle is found.
+	let streams = 0;
+	const found: (() => void)[] = [];
+	const news = [0, 1].map(() => new Promise<void>((done) => found.push(done)));
+	await ph.route(/\/live(?:\?|$)/, async (route) => {
+		const n = streams++;
+		if (n > 2) return route.fulfill({ status: 204 });
+		if (n) await news[n - 1];
+		return route.fulfill({ contentType: 'text/event-stream', body: `retry: 100\nid: one-${n + 1}\ndata: ${n ? '{"topic":"event","data":{"Kind":"subtitle_added"}}' : '{"topic":"ping","data":{}}'}\n\n` });
+	});
+	await ph.goto('/library/missing-subtitles');
+	const rows = ph.getByTestId('missing-title');
+	await expect(rows).toHaveCount(4);
+	await expect(rows.nth(0)).toHaveAccessibleName(/^The Extraordinarily Long .* Keepers$/);
+	await expect(rows.nth(1)).toHaveAccessibleName('Birch Hollow');
+	await expect(rows.nth(2)).toHaveAccessibleName('Cedar Point');
+	// Nothing about episodes or languages in the list, and every row the same size with its name on one line.
+	await expect(ph.locator('main')).not.toContainText(/S\d\dE\d\d|Not looked for yet/);
+	for (const l of [rows, rows.locator('.nm')]) {
+		const heights = await l.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)));
+		expect(new Set(heights).size).toBe(1);
+	}
+
+	// The three filters and Search all share one row, the filters equally wide; a filter says what is picked.
+	const bar = ph.getByRole('toolbar', { name: 'Missing subtitles' });
+	const boxes = await bar.locator('.tp-cap').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((b) => ({ top: Math.round(b.top), width: Math.round(b.width) })));
+	expect(boxes).toHaveLength(4);
+	expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+	expect(Math.max(...boxes.slice(0, 3).map((b) => b.width)) - Math.min(...boxes.slice(0, 3).map((b) => b.width))).toBeLessThanOrEqual(1);
+	await expect(bar.getByRole('button', { name: 'Search all' })).toBeEnabled();
+	await ph.getByLabel('Kind').selectOption('movie');
+	await expect(bar.locator('.name').nth(1)).toHaveText('Movies');
+	await expect(rows).toHaveCount(2);
+	await ph.getByLabel('Kind').selectOption('');
+	await noSidewaysScroll(ph);
+	await axe(ph, 'phone missing subtitles');
+
+	const asked: unknown[] = [];
+	await ph.route(/\/api\/v1\/subtitles\/(missing\/)?search$/, (route) => {
+		asked.push(route.request().postDataJSON());
+		return route.fulfill({ json: { queued: 1, job_ids: [] } });
+	});
+	// A show: its episodes, each with its own search, and Search for all of them.
+	await rows.nth(1).click();
+	const showCard = ph.getByRole('dialog', { name: 'Birch Hollow' });
+	await expect(showCard.locator('.eps .ep')).toHaveText([/^S01E01\s*English · Not looked for yet\s*Spanish · Not found yet \(2 tries\)$/, /^S01E02\s*Spanish · Not looked for yet$/]);
+	await expect(showCard.getByRole('link', { name: 'Go to show' })).toHaveAttribute('href', /\/library\/902$/);
+	await axe(ph, 'phone missing subtitles show card');
+	const episode = showCard.getByRole('button', { name: /Spanish.*Birch Hollow S01E02/ });
+	await episode.click();
+	await expect.poll(() => asked).toEqual([{ title_id: 902, item_id: 12 }]);
+	await expect(episode).toBeFocused();
+	await showCard.getByRole('button', { name: 'Search', exact: true }).click();
+	await expect(showCard).toBeHidden();
+	await expect.poll(() => asked.slice(1)).toEqual([{ title_id: 902 }]);
+	await expect(rows.nth(1)).toBeFocused();
+
+	// A movie: its languages, two versions that say the same only once.
+	await rows.nth(2).click();
+	const card = ph.getByRole('dialog', { name: 'Cedar Point' });
+	await expect(card.getByRole('listitem')).toHaveText([/^Spanish\s*Not looked for yet$/, /^Spanish, .+\s*Not looked for yet$/]);
+	await expect(card.getByRole('link', { name: 'Go to movie' })).toHaveAttribute('href', /\/library\/903$/);
+	await axe(ph, 'phone missing subtitles movie card');
+	// What is found meanwhile leaves the card. The last one closes it, and the focus goes to the row that took its place.
+	missing = missing.filter((m) => m.title_id !== 903 || !m.hearing_impaired);
+	found[0]();
+	await expect(card.getByRole('listitem')).toHaveText([/^Spanish\s*Not looked for yet$/]);
+	missing = missing.filter((m) => m.title_id !== 903);
+	found[1]();
+	await expect(card).toBeHidden();
+	await expect(rows).toHaveCount(3);
+	await expect(rows.nth(2)).toHaveAccessibleName('Elm Ridge');
+	await expect(rows.nth(2)).toBeFocused();
+	await ph.context().close();
 });
 
 test('Missing subtitles: a title list that could not load is read again after the live stream may have missed news', async ({ browser }) => {

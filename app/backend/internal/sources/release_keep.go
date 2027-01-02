@@ -143,7 +143,7 @@ func newestSearchJobs(ctx context.Context, db *sql.DB) (map[int64]bool, error) {
 		UNION ALL
 		SELECT s.id, jb.id FROM jobs jb JOIN items i ON i.part_id = json_extract(jb.subject, '$.id')
 			JOIN slots s ON s.item_id = i.id AND s.version_id = json_extract(jb.params, '$.version_id')
-			WHERE jb.kind IN (?, ?) AND json_extract(jb.subject, '$.type') = 'part'
+			WHERE jb.kind IN (?, ?) AND json_extract(jb.subject, '$.type') = 'part'`+jobCoversSQL("s.id")+`
 			AND EXISTS (SELECT 1 FROM releases r WHERE r.job_id = jb.id)
 	) GROUP BY slot`, jobs.KindSearchSlot, jobs.KindSearchSeason, jobs.KindSearchAlbum)
 	if err != nil {

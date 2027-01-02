@@ -129,6 +129,9 @@ func (a *Aria2) Health(ctx context.Context) (Health, error) {
 	if strings.TrimSpace(opts["save-session"]) == "" {
 		notes = append(notes, "aria2 is given no save-session file, so a restart forgets the downloads it was sent; set --save-session and --input-file")
 	}
+	if opts["bt-detach-seed-only"] == "false" {
+		notes = append(notes, "aria2 counts seeding torrents against max-concurrent-downloads, so new downloads can wait; set bt-detach-seed-only=true")
+	}
 	return Health{Version: v.Version, At: time.Now().UTC(), Note: strings.Join(notes, "; ")}, nil
 }
 
@@ -278,6 +281,20 @@ func (a *Aria2) Add(ctx context.Context, req AddRequest) (string, error) {
 	if a.LimitUp > 0 {
 		opts["max-upload-limit"] = strconv.FormatInt(a.LimitUp, 10)
 	}
+	// aria2 seeds until either is met, and cannot resume once it stops, so its
+	// own limits must not cut a goal short. Its seed-ratio is 1.0 unless set,
+	// and its seed-time may be 0: a ratio alone gets the longest time there is.
+	if g := req.SeedGoal; g != nil {
+		ratio, minutes := 0.0, 525600
+		if g.Ratio != nil {
+			ratio = *g.Ratio
+		}
+		if g.Minutes != nil {
+			minutes = *g.Minutes
+		}
+		opts["seed-ratio"] = strconv.FormatFloat(ratio, 'f', -1, 64)
+		opts["seed-time"] = strconv.Itoa(minutes)
+	}
 	var gid string
 	var sendErr error
 	if torrent == nil {
@@ -298,6 +315,34 @@ func (a *Aria2) Add(ctx context.Context, req AddRequest) (string, error) {
 		a.saveSession(ctx)
 	}
 	return id, err
+}
+
+// aria2Held says whether aria2 itself held the torrent id, now at the ratio
+// own, to the goal g, so that its stop says g was met. A plugin can only stand
+// in for Transmission, so no other engine gets here outside tests.
+func aria2Held(ctx context.Context, e Engine, id string, g domain.SeedGoal, own float64) (bool, error) {
+	if ge, ok := e.(*guardedEngine); ok {
+		e = ge.Engine
+	}
+	a, ok := unwrapReadOnly(e).(*Aria2)
+	if !ok {
+		return true, nil
+	}
+	s, _, _, err := a.find(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	var opts map[string]string
+	if err := a.call(ctx, "aria2.getOption", &opts, s.GID); err != nil {
+		return false, err
+	}
+	// It stops at whichever of the two comes first, so a ratio of its own below
+	// the goal's (1.0 unless set) ended the seed early, once the torrent got
+	// there. Its seed-time may have a fraction of a minute.
+	ratio, err := strconv.ParseFloat(opts["seed-ratio"], 64)
+	early := err != nil || ratio > 0 && own >= ratio && (g.Ratio == nil || ratio < *g.Ratio)
+	minutes, _ := strconv.ParseFloat(opts["seed-time"], 64)
+	return !early && g.Minutes != nil && minutes >= float64(*g.Minutes), nil
 }
 
 // duplicate looks for the hash before an add, since a second add of a live

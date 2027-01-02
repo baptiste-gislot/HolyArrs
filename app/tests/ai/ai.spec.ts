@@ -209,9 +209,10 @@ test('History offers AI apps in its Filter', async () => {
 	await page.goto('/downloads/history');
 	await page.getByRole('button', { name: 'Filter' }).click();
 	// AI actions are their own "who" next to You, Members and HolyArrs on its own.
-	const ai = page.getByRole('group', { name: 'Who' }).getByRole('button', { name: 'AI apps', exact: true });
+	await page.getByRole('tab', { name: /^Who/ }).click();
+	const ai = page.getByRole('radiogroup', { name: 'Who' }).getByRole('radio', { name: 'AI apps', exact: true });
 	await ai.click();
-	await expect(ai).toHaveAttribute('aria-pressed', 'true');
+	await expect(ai).toBeChecked();
 	await page.keyboard.press('Escape');
 });
 

@@ -50,6 +50,10 @@ func SlotsWaiting(ctx context.Context, db *sql.DB, downloadID int64) (bool, erro
 	return ok, err
 }
 
+// NoSlotHoldsSQL is a condition on the downloads table: no Slot waits on the
+// download, as for SlotsWaiting, or has it down as stalled.
+const NoSlotHoldsSQL = "NOT EXISTS (SELECT 1 FROM slots s WHERE s.active_download_id = downloads.id AND s.state IN ('downloading', 'stalled', 'importing', 'needs_a_decision', 'searching'))"
+
 // SlotsOwed says whether a Slot of the download, in slotIDs, is still wanted
 // and has no file, while no import of this download placed one for it. Its
 // file may be in the download under a name nothing could be read from, so an

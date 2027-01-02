@@ -198,7 +198,8 @@ func UnlinkVersionFilesTx(ctx context.Context, tx *sql.Tx, versionID, keep int64
 }
 
 // ReasonNumberedOtherwise is the leftover reason of a file whose season is
-// numbered another way here than in its name: a rescan never links it.
+// numbered another way here than in its name: a rescan links it only when
+// the episode names in its name agree with the episodes its numbers give.
 const ReasonNumberedOtherwise = "season_numbered_otherwise"
 
 // SetLeftoverReason stores why a found File fills no episode.
@@ -261,11 +262,13 @@ type FoundNote struct {
 	ID     int64
 	Path   string
 	Reason string
+	// Dismissed: a person chose to leave the file alone.
+	Dismissed bool
 }
 
 // FoundNotes lists the present found files of a version.
 func FoundNotes(ctx context.Context, q *sql.DB, versionID int64) ([]FoundNote, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, relative_path, coalesce(leftover_reason, '') FROM files WHERE version_id = ? AND origin = 'found' AND state = 'present'`, versionID)
+	rows, err := q.QueryContext(ctx, `SELECT id, relative_path, coalesce(leftover_reason, ''), leftover_dismissed FROM files WHERE version_id = ? AND origin = 'found' AND state = 'present'`, versionID)
 	if err != nil {
 		return nil, err
 	}
@@ -273,7 +276,7 @@ func FoundNotes(ctx context.Context, q *sql.DB, versionID int64) ([]FoundNote, e
 	var out []FoundNote
 	for rows.Next() {
 		var n FoundNote
-		if err := rows.Scan(&n.ID, &n.Path, &n.Reason); err != nil {
+		if err := rows.Scan(&n.ID, &n.Path, &n.Reason, &n.Dismissed); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

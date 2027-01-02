@@ -81,8 +81,8 @@ export function splitYear(term: string): { name: string; year: number } | null {
 	return m && year >= 1870 && year <= 2099 ? { name: m[1].replace(/[\s([-]+$/, ''), year } : null;
 }
 
-/** Puts hits whose name is exactly the typed words first ("drake" gives Drake before Vera Drake), keeping the interleaved order otherwise. Words that end in a year also count a hit of that name and year ("Strike 2017" gives Strike of 2017). Exact hits deeper in a group are pulled up, one per group. */
-export function rankTop<T extends { name: string; year?: number }>(groups: T[][], term: string, max = 6): T[] {
+/** Puts hits whose name is exactly the typed words first ("drake" gives Drake before Vera Drake), keeping the interleaved order otherwise. Words that end in a year also count a hit of that name and year ("Strike 2017" gives Strike of 2017). Exact hits deeper in a group are pulled up, one per group; not past a film the server put first by another of its names ("Seppuku" gives Harakiri). */
+export function rankTop<T extends { name: string; year?: number; otherName?: boolean }>(groups: T[][], term: string, max = 6): T[] {
 	const want = term.trim().toLocaleLowerCase();
 	const split = splitYear(want);
 	const exact = (c: T) => {
@@ -90,7 +90,7 @@ export function rankTop<T extends { name: string; year?: number }>(groups: T[][]
 		return !!want && (n === want || (!!split && n === split.name && c.year === split.year));
 	};
 	// One exact hit per group, so a dozen same-named bands cannot crowd out the rest.
-	const first = groups.map((g) => g.find(exact)).filter((c): c is T => !!c);
+	const first = groups.map((g) => (g[0]?.otherName ? undefined : g.find(exact))).filter((c): c is T => !!c);
 	const rest = topMatches(groups.map((g) => g.filter((c) => !first.includes(c))), max);
 	return [...first, ...rest].slice(0, max);
 }

@@ -387,7 +387,7 @@ func sampleClip(base string, size int64) bool {
 
 func isMediaExt(name string) bool {
 	switch strings.ToLower(path.Ext(name)) {
-	case ".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".m2ts", ".wmv", ".webm",
+	case ".mkv", ".mp4", ".avi", ".m4v", ".mov", ".ts", ".m2ts", ".wmv", ".webm", ".divx",
 		".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".alac", ".aac", ".wma", ".aiff":
 		return true
 	}

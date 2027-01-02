@@ -105,7 +105,8 @@ test('Move a show with its episode files to a second show folder from the Folder
 	// The move runs as a Job: every episode file lands in the second folder
 	// in its season folder, and the old show folder is gone.
 	await expect.poll(() => filesUnder(join(two, name)), { timeout: 20_000 }).toEqual(episodes);
-	expect(existsSync(join(one, name)), 'the old show folder is gone').toBe(false);
+	// The old files are cleared after the Library is written, a moment after the new ones land.
+	await expect.poll(() => existsSync(join(one, name)), { message: 'the old show folder is gone', timeout: 20_000 }).toBe(false);
 	await expect.poll(async () => ((await (await call('GET', `/titles/${id}`)).json()) as { library_folder_id: number }).library_folder_id).toBe(toId);
 	const t = (await (await call('GET', `/titles/${id}`)).json()) as { folder_path: string };
 	expect(t.folder_path).toBe(join(two, name));

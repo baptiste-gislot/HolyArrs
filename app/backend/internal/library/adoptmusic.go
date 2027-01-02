@@ -232,12 +232,12 @@ func matchAlbums(dirs []albumDir, artist string, refs []albumRef) ([]*albumRef, 
 // the album import's own matching (numbers, CD folders, names, and tags
 // when names do not settle it). Tracks carry their Slot (in a scan, a
 // stand-in id). The biggest file of a track wins it.
-func mapTrackFiles(lib, artist string, files []AdoptVideo, tracks []importer.Track, ns mediafiles.NamingSettings) ([]AdoptTrackFile, int) {
+func mapTrackFiles(lib, artist, album string, files []AdoptVideo, tracks []importer.Track, ns mediafiles.NamingSettings) ([]AdoptTrackFile, int) {
 	cands := make([]importer.Candidate, len(files))
 	for i, f := range files {
 		cands[i] = importer.Candidate{Path: filepath.Join(lib, filepath.FromSlash(f.Path)), Size: f.Size}
 	}
-	at := importer.AlbumTarget{LibraryPath: lib, ArtistFolder: "a", Album: "a", Artist: artist, Tracks: tracks, Naming: &ns}
+	at := importer.AlbumTarget{LibraryPath: lib, ArtistFolder: "a", Album: album, Artist: artist, Tracks: tracks, Naming: &ns}
 	if ns.MusicReadTags {
 		at.Tags = importer.ReadFileTags
 	}
@@ -507,7 +507,7 @@ func planMusicAdopt(ctx context.Context, db Reader, artists metadata.ArtistProvi
 			}
 			pr := ps[pick]
 			al.Pressing, al.Tracks = pressingLabel(pr), pr.TrackCount
-			al.Files, al.Matched = mapTrackFiles(lf.Path, c.Match.Name, d.files, pressingTracks(pr), ns)
+			al.Files, al.Matched = mapTrackFiles(lf.Path, c.Match.Name, r.Name, d.files, pressingTracks(pr), ns)
 			al.Unknown = len(al.Files) - al.Matched
 			label := r.Name
 			if r.Year > 0 {
@@ -699,7 +699,7 @@ func (s *Service) adoptAlbums(ctx context.Context, lf mediafiles.LibraryFolder, 
 		if err != nil {
 			return err
 		}
-		files, _ := mapTrackFiles(lf.Path, t.Name, d.files, tracks, ns)
+		files, _ := mapTrackFiles(lf.Path, t.Name, r.Name, d.files, tracks, ns)
 		existing, _ := mediafiles.KnownPaths(ctx, s.Store.Read(), v.ID) // on an error every format is read
 		formats := make(map[string]string, len(files))
 		for _, f := range files {

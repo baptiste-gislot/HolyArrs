@@ -28,7 +28,8 @@ test('Movies jumps to an unloaded title and selects matches across pages', async
 		const url = new URL(request.url());
 		if (url.pathname.endsWith('/api/v1/titles') && url.searchParams.has('grid')) full.push(url);
 	});
-	await page.goto('/library?kind=movie&sort=name');
+	// The Rows view, whatever view this account used last: its rows take the keyboard.
+	await page.goto('/library?kind=movie&sort=name&layout=table');
 	await expect(page.locator('.library [data-title-id="1"]')).toBeVisible();
 	await expect(page.locator('.library [data-title-id="901"]')).toHaveCount(0);
 	const facetReads = () => reads.filter(url => url.searchParams.get('mode') === 'facets').length;

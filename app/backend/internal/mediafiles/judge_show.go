@@ -169,6 +169,9 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 		}
 		return out, ""
 	case releasename.KindComplete:
+		if sh.NoSeason && severalSeasons(eps) {
+			return nil, "the name gives no season and the show has several; pick the episodes by hand"
+		}
 		find(func(e EpisodeRef) bool { return e.Season > 0 })
 		if len(out) == 0 {
 			return nil, "the show has no episodes yet"
@@ -177,6 +180,10 @@ func MatchEpisodes(p releasename.Result, order string, eps []EpisodeRef) ([]Epis
 	case releasename.KindDaily:
 		return onAirDay(p, eps)
 	case releasename.KindAbsolute:
+		// A daily show's files are dated, and "01-15" after its name is a date.
+		if sh.AfterWords && order == OrderDaily {
+			return nil, "the numbers may be a month and day of this daily show"
+		}
 		var missing []string
 		for _, n := range sh.Absolute {
 			i := slices.IndexFunc(eps, func(e EpisodeRef) bool { return e.Absolute == n })
@@ -558,6 +565,28 @@ func GainsWhy(rel ReleaseFacts, rules PickRulesBody, cur *Current) string {
 			if r.Rule == "keeps_trait" {
 				return "keeps its current file, which " + strings.TrimPrefix(r.Detail, "keep from the current file: ")
 			}
+		}
+	}
+	return NoGain(rel, rules, cur)
+}
+
+// NoGain says what stands in the way of a Release that does not gain: a
+// better copy, or one as good.
+func NoGain(rel ReleaseFacts, rules PickRulesBody, cur *Current) string {
+	if cur != nil && !sameRelease(rel.Name, cur.Download) && !sameRelease(rel.Name, cur.Release) {
+		step := StepFor(rel.Parse)
+		idx, curIdx := stepIndex(rules, step), stepIndex(rules, cur.Step)
+		if idx < 0 || curIdx < 0 { // not both in these rules: the usual order of qualities
+			for _, l := range [][]string{Ladder, MusicLadder} {
+				if a, b := slices.Index(l, step), slices.Index(l, cur.Step); a >= 0 && b >= 0 {
+					idx, curIdx = a, b
+				}
+			}
+		} else {
+			idx, curIdx = rankStep(rules, idx), rankStep(rules, curIdx)
+		}
+		if curIdx > idx && idx >= 0 || curIdx == idx && cur.Points > sumPoints(rel.Parse, rules) {
+			return "already has a better copy"
 		}
 	}
 	return "already has a copy as good"

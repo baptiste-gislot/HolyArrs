@@ -38,6 +38,13 @@ describe('search page scope and recents', () => {
 		expect(readRecent('not json')).toEqual([]);
 		expect(readRecent('["a",3,"b"]')).toEqual(['a', 'b']);
 	});
+	it('leaves a film found by another name in front of an unknown one titled as typed', () => {
+		const other = { name: 'Harakiri', otherName: true };
+		const n = (name: string) => ({ name });
+		expect(rankTop([[other, n('Seppuku'), n('X')], [n('Show')]], 'Seppuku', 4).map((c) => c.name)).toEqual(['Harakiri', 'Show', 'Seppuku', 'X']);
+		// A show titled as typed still leads ("La casa de papel").
+		expect(rankTop([[other, n('X')], [n('Show'), n('Seppuku')]], 'seppuku', 3).map((c) => c.name)).toEqual(['Seppuku', 'Harakiri', 'Show']);
+	});
 	it('takes top matches from each group in turn', () => {
 		expect(topMatches([[1, 2, 3], [10], [20, 21]], 5)).toEqual([1, 10, 20, 2, 21]);
 		expect(topMatches([[], []])).toEqual([]);

@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> bụ otu ngwa na-arụ ọrụ na sava nke gị maka usoro TV, ihe nkiri na egwu gị.<br>Legharịa anya dị ka ị nọ na ngwa strimin, rịọ ihe ị chọrọ, ọ ga-emezu nke fọdụrụ.</p>
 
-<p align="center"><b>Ihe dị ka 16.1 MB ka a ga-ebudata · ihe dị ka 93 MiB nke RAM mgbe ọ na-emeghị ihe ọ bụla na nwụnye ọhụrụ · amd64, arm64, armv7</b><br><sub>Mbudata ngwa isii ọ na-edochi bụ 685.0 MB ma a gbakọta ha.</sub></p>
+<p align="center"><b>Ihe dị ka 19.8 MB ka a ga-ebudata · ihe dị ka 93 MiB nke RAM mgbe ọ na-emeghị ihe ọ bụla na nwụnye ọhụrụ · amd64, arm64, armv7</b><br><sub>Mbudata ngwa isii ọ na-edochi bụ 697.1 MB ma a gbakọta ha.</sub></p>
 
 <p align="center"><a href="#quick-start">Malite ngwa ngwa</a> · <a href="#why">Ihe kpatara ya</a> · <a href="#what-it-does">Ihe ọ na-eme</a> · <a href="#moving">Isi na ngwa ndị ọzọ bịa</a> · <a href="#manual">Akwụkwọ ntuziaka</a> · <a href="#help">Enyemaka</a></p>
 
@@ -101,10 +101,10 @@ Ya mere m ji rụọ ya.
 
 | Ngwa | Mbudata (amd64) | RAM mgbe ọ na-emeghị ihe ọ bụla | Oge o ji adị njikere |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr na Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr na Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Ngwa isii ahụ buru ibu ihe dị ka okpukpu 43 karịa HolyArrs, ha na-ewekwa RAM okpukpu 8.5 karịa ya. HolyArrs na-adị njikere n'ọkara sekọnd. Nha mbudata bụ otu Docker Hub si gosi ya (image linuxserver.io, amd64), a tụrụ ya na 2026-11-13. A tụrụ RAM na oge mmalite na 2026-12-06 na nwụnye ọhụrụ, HolyArrs 1.3.28.</sub>
+<sub>Ngwa isii ahụ buru ibu ihe dị ka okpukpu 35 karịa HolyArrs, ha na-ewekwa RAM okpukpu 8.5 karịa ya. HolyArrs na-adị njikere n'ọkara sekọnd. Nha mbudata bụ otu Docker Hub si gosi ya (image linuxserver.io, amd64), a tụrụ ya na 2027-01-01. A tụrụ RAM na oge mmalite na 2026-12-06 na nwụnye ọhụrụ, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Mmadụ na-arịọ taịtụl. HolyArrs na-achọ ya n'indeksa gị, jiri Iwu o
 | 🔌 **API ngwa ochie** | Seerr, Prowlarr, Bazarr, Unpackerr na Homepage ga na-arụ ọrụ ma ị gbanye ya. |
 | 🗝️ **Igodo API adịghị mkpa** | Taịtụl, foto na ndepụta ihe ewu ewu si na sava ozi nkọwa HolyArrs. Igodo ma ọ bụ sava nke gị na-arụkwa ọrụ. |
 | 🔒 **Igodo echekwara nke ọma** | E ji koodu nzuzo echekwa paswọọdụ na igodo. Isi igodo na-emepe ha dị na folda config gị. |
-| 🪶 **Ọ pere mpe** | Image dị ihe dị ka 16.1 MB, naanị HolyArrs dị n'ime ya. |
+| 🪶 **Ọ pere mpe** | Image dị ihe dị ka 19.8 MB, naanị HolyArrs dị n'ime ya. |
 
 <details>
 <summary><b>Lee ka peeji ọ bụla si arụ ọrụ</b></summary>

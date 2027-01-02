@@ -79,13 +79,13 @@ func (m *Manager) ClearFinished(ctx context.Context, downloadID int64) {
 		}
 		return
 	}
-	if ownType(dr) {
-		m.clearOwnType(ctx, d, dr)
-		return
-	}
-	e, left, err := m.engineToRemove(ctx, dr, &d)
+	e, left, err := m.engineToRemove(ctx, dr, &d, false)
 	if left != "" {
 		m.clearDone(ctx, downloadID)
+		return
+	}
+	if ownType(dr) {
+		m.clearOwnType(ctx, d, dr)
 		return
 	}
 	var folder string

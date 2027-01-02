@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -30,41 +31,6 @@ var ErrByHandPath = errors.New("give the full path of a folder or file the serve
 
 var byHandStat = os.Stat
 
-// CleanByHandPath validates a by-hand path against the allowed places.
-func CleanByHandPath(p string, places ByHandPlaces) (string, error) {
-	p = strings.TrimSpace(p)
-	if p == "" || strings.ContainsRune(p, 0) || !filepath.IsAbs(p) {
-		return "", ErrByHandPath
-	}
-	if strings.HasPrefix(filepath.VolumeName(p), `\\`) {
-		return "", ErrByHandPath
-	}
-	for _, part := range strings.Split(filepath.ToSlash(p), "/") {
-		if part == ".." {
-			return "", ErrByHandPath
-		}
-	}
-	p = filepath.Clean(p)
-	root := places.within(p)
-	if root == "" {
-		return "", places.Refusal()
-	}
-	// Rebuilt from the allowed place and a local remainder, so every later
-	// stat, link check or copy works on a path that cannot leave it.
-	rel, err := filepath.Rel(root, p)
-	if err != nil || !filepath.IsLocal(rel) {
-		return "", places.Refusal()
-	}
-	p = filepath.Join(root, rel)
-	if _, err := byHandStat(p); err != nil {
-		return "", ErrByHandPath
-	}
-	if !places.Holds(p) {
-		return "", places.Refusal()
-	}
-	return p, nil
-}
-
 func libraryFile(ctx context.Context, db *sql.DB, folders []mediafiles.LibraryFolder, p string) bool {
 	for _, lf := range folders {
 		if !under(lf.Path, p) {
@@ -89,6 +55,7 @@ func libraryFile(ctx context.Context, db *sql.DB, folders []mediafiles.LibraryFo
 type byHandTitle struct {
 	t    mediafiles.Title
 	main int64
+	vers int // how many Versions it has
 	// version is the one its slots are of: the main one unless a scan asked for another.
 	version int64
 	slots   map[int64]mediafiles.Slot
@@ -96,23 +63,30 @@ type byHandTitle struct {
 	movie   mediafiles.Item
 	names   []string              // the title's and its episodes'
 	near    map[string][]partFile // by folder, see noteSplit
+	// unnamed is the episodes with no name of their own in the Library.
+	unnamed map[int64]bool
+	// minutes is each movie's or episode's running time, where known.
+	minutes map[int64]int
 }
 
 func (im *Importer) byHandTitle(ctx context.Context, db *sql.DB, cache map[int64]*byHandTitle, id int64) (*byHandTitle, error) {
 	if bt := cache[id]; bt != nil {
 		return bt, nil
 	}
-	bt := &byHandTitle{near: nearOf(cache)}
+	bt := &byHandTitle{near: nearOf(cache), unnamed: map[int64]bool{}, minutes: map[int64]int{}}
 	if err := database.Get(ctx, db, "titles", id, &bt.t); err != nil {
 		return nil, err
 	}
 	bt.names = titleNames(bt.t)
-	_ = db.QueryRowContext(ctx, "SELECT id FROM versions WHERE title_id = ? ORDER BY is_main DESC, id LIMIT 1", id).Scan(&bt.main)
+	_ = db.QueryRowContext(ctx, "SELECT id, count(*) OVER () FROM versions WHERE title_id = ? ORDER BY is_main DESC, id LIMIT 1", id).Scan(&bt.main, &bt.vers)
 	items, err := database.Select[mediafiles.Item](ctx, db, "items", "title_id = ? AND kind IN ('movie', 'episode') AND dropped_at IS NULL", id)
 	if err != nil {
 		return nil, err
 	}
 	for _, it := range items {
+		if it.Runtime != nil {
+			bt.minutes[it.ID] = *it.Runtime
+		}
 		if it.Kind == "movie" {
 			bt.movie = it
 			continue
@@ -120,6 +94,7 @@ func (im *Importer) byHandTitle(ctx context.Context, db *sql.DB, cache map[int64
 		if bt.refs = append(bt.refs, mediafiles.RefOf(it)); it.Name != nil {
 			bt.names = append(bt.names, *it.Name)
 		}
+		bt.unnamed[it.ID] = it.Name == nil || releasename.SourceForm(*it.Name).Plain == ""
 	}
 	if err := bt.useVersion(ctx, db, bt.main); err != nil {
 		return nil, err
@@ -264,9 +239,12 @@ func (im *Importer) guessByHand(ctx context.Context, db *sql.DB, cache map[int64
 		return nil
 	}
 	f.Guess.TitleID, f.Guess.TitleName, f.Guess.TitleKind, f.Guess.Year = bt.t.ID, bt.t.Name, bt.t.Kind, m.Title.Year
-	f.Guess.VersionID, f.Guess.Confidence = bt.main, confidence(m.Conf)
-	noteSplit(f, bt)
+	f.Guess.VersionID, f.Guess.MoreVersions, f.Guess.Confidence = bt.main, bt.vers > 1, confidence(m.Conf)
 	item := bt.movie.ID
+	if bt.t.Kind == "movie" {
+		noteBonus(f, bt.names, cmp.Or(bt.minutes[item], bt.t.RuntimeMinutes)) // before noteSplit, which opens the file
+	}
+	noteSplit(f, bt)
 	if bt.t.Kind == "show" {
 		item = 0
 		if mediafiles.SeasonsDiffer(ctx, db, bt.t.ID) != 0 {
@@ -287,11 +265,14 @@ func (im *Importer) guessByHand(ctx context.Context, db *sql.DB, cache map[int64
 			f.Guess.Detail = why
 			return nil
 		}
+		if id := found[0].ItemID; BonusByName(found[0].Season, bt.unnamed[id], bt.minutes[id]) {
+			noteBonus(f, bt.names, cmp.Or(bt.minutes[id], bt.t.RuntimeMinutes))
+		}
 		season, episode := found[0].Season, found[0].Episode
 		f.Guess.Season, f.Guess.Episode, item = &season, &episode, found[0].ItemID
 	}
 	if s, ok := bt.slots[item]; ok && item != 0 {
-		f.Guess.SlotID, f.Guess.HasFile = s.ID, s.FileID != nil
+		f.Guess.SlotID, f.Guess.HasFile, f.minutes = s.ID, s.FileID != nil, bt.minutes[item]
 	}
 	return nil
 }
@@ -315,16 +296,24 @@ func (im *Importer) ImportByHand(ctx context.Context, items []ByHandItem, by dom
 		return nil, err
 	}
 	out := make([]ByHandResult, 0, len(items))
+	placedSlots := map[int64]bool{}
 	for _, it := range items {
 		src, err := CleanByHandPath(it.Path, places)
 		if err != nil {
 			out = append(out, ByHandResult{Path: it.Path, Outcome: "refused", Error: err.Error()})
 			continue
 		}
+		if it.Replace {
+			if slotID, why := byHandSlot(ctx, db, it); why == "" && placedSlots[slotID] {
+				out = append(out, ByHandResult{Path: src, SlotID: slotID, Outcome: "refused", Error: "another file in this import already went to this item"})
+				continue
+			}
+		}
 		r, err := im.importOneByHand(ctx, db, ns, folders, src, it, by)
 		if err != nil {
 			r.Outcome, r.Error = "failed", err.Error()
 		}
+		placedSlots[r.SlotID] = placedSlots[r.SlotID] || r.Outcome == "placed"
 		out = append(out, r)
 	}
 	im.clearByHand(ctx, out)
@@ -484,7 +473,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 	default:
 		folder = showFolder(ns, ver.FolderName, ti.Name, year, ti.SourceIDs)
 		showNaming := ns.ForShow(ti)
-		t := ShowTarget{LibraryPath: lf.Path, FolderName: folder, Show: mediafiles.TitleRef{ID: ti.ID, Name: ti.Name, Year: year, Kind: "show"}, IDs: ti.SourceIDs, Order: mediafiles.OrderAired, Naming: &showNaming,
+		t := ShowTarget{LibraryPath: lf.Path, FolderName: folder, Show: mediafiles.TitleRef{ID: ti.ID, Name: ti.Name, Year: year, Kind: "show"}, IDs: ti.SourceIDs, DetailsSource: ti.MetadataSource, Order: mediafiles.OrderAired, Naming: &showNaming,
 			ByOrder: ti.EpisodeGroupID != nil && *ti.EpisodeGroupID != "", ReleaseName: relName, OriginalLanguage: ti.Original(), oneVideo: oneVideo}
 		if ti.EpisodeOrder != nil && *ti.EpisodeOrder != "" {
 			t.Order = *ti.EpisodeOrder
@@ -546,7 +535,9 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 		}
 		created = errors.Is(terr, os.ErrNotExist)
 		placedBy, fellBack = res.PlacedBy, res.FellBack
-		if item.Kind != "track" {
+		// From the old video's own folder its subtitles would come along too,
+		// so there they wait until they are held.
+		if item.Kind != "track" && (old == nil || filepath.Dir(src) != filepath.Dir(filepath.Join(lf.Path, filepath.FromSlash(oldRel)))) {
 			im.placeSideFiles(ctx, "", []mediafiles.PlanStep{{SourceFile: src, TargetPath: target}}, []mediafiles.PlaceResult{res}, item.Kind == "episode", nil)
 		}
 		// The source goes only when this import made the target: a target
@@ -736,6 +727,9 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 		dropReplaced(ctx, im.Store, rec.old.ID, replaced.Data, by)
 		if im.Store.AddEvent(ctx, replaced) == nil {
 			im.publish("event", replaced)
+		}
+		if item.Kind != "track" && filepath.Clean(target) != src { // the old video's subtitles are held now
+			im.placeFreedSides(ctx, "", []mediafiles.PlanStep{{SourceFile: src, TargetPath: target}}, []mediafiles.PlaceResult{{Outcome: "placed"}}, item.Kind == "episode", nil)
 		}
 		im.notifyReplaced(ctx, []ReplacedFile{{Root: lf.Path, Rel: rec.old.RelativePath, TitleID: titleID, Size: oldSize, Info: oldInfo}})
 		if rec.held != "" {

@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> este o singură aplicație self-hosted pentru serialele, filmele și muzica ta.<br>Răsfoiești ca într-o aplicație de streaming, ceri ce vrei, iar restul îl face ea.</p>
 
-<p align="center"><b>Circa 16.1 MB de descărcat · circa 93 MiB de RAM în repaus la o instalare nouă · amd64, arm64, armv7</b><br><sub>Cele șase aplicații pe care le înlocuiește au împreună 685.0 MB de descărcat.</sub></p>
+<p align="center"><b>Circa 19.8 MB de descărcat · circa 93 MiB de RAM în repaus la o instalare nouă · amd64, arm64, armv7</b><br><sub>Cele șase aplicații pe care le înlocuiește au împreună 697.1 MB de descărcat.</sub></p>
 
 <p align="center"><a href="#quick-start">Pornire rapidă</a> · <a href="#why">De ce</a> · <a href="#what-it-does">Ce face</a> · <a href="#moving">Trecerea de la alte aplicații</a> · <a href="#manual">Manualul</a> · <a href="#help">Ajutor</a></p>
 
@@ -100,10 +100,10 @@ Așa că am făcut-o.
 
 | Aplicație | Descărcare (amd64) | RAM în repaus | Gata în |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr și Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr și Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>De circa 43 de ori mai mic, de 8.5 ori mai puțin RAM și gata în jumătate de secundă. Mărimea descărcării conform Docker Hub (imagini linuxserver.io, amd64), măsurată la 2026-11-13. RAM și pornirea măsurate la 2026-12-06 pe instalări noi, HolyArrs 1.3.28.</sub>
+<sub>De circa 35 de ori mai mic, de 8.5 ori mai puțin RAM și gata în jumătate de secundă. Mărimea descărcării conform Docker Hub (imagini linuxserver.io, amd64), măsurată la 2027-01-01. RAM și pornirea măsurate la 2026-12-06 pe instalări noi, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Cineva cere un titlu. HolyArrs caută în Indexerele tale, alege cea mai bună v
 | 🔌 **API pentru aplicațiile mai vechi** | Seerr, Prowlarr, Bazarr, Unpackerr și Homepage funcționează în continuare, după ce îl pornești. |
 | 🗝️ **Fără chei API** | Titlurile, imaginile și topurile vin de la serverul de metadate HolyArrs. Merg și cheile sau serverul tău. |
 | 🔒 **Chei criptate** | Parolele și cheile salvate sunt blocate cu o cheie principală care stă în dosarul tău de configurare. |
-| 🪶 **Minuscul** | O imagine de circa 16.1 MB, în care nu e nimic în afară de HolyArrs. |
+| 🪶 **Minuscul** | O imagine de circa 19.8 MB, în care nu e nimic în afară de HolyArrs. |
 
 <details>
 <summary><b>Vezi fiecare pagină în mișcare</b></summary>

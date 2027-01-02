@@ -1,8 +1,10 @@
 package downloads
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -73,13 +75,63 @@ func TestSync_NzbgetListsEveryJob(t *testing.T) {
 	if f.calls["listgroups"] == 0 || f.calls["history"] == 0 || f.calls["status"] == 0 {
 		t.Fatalf("calls %v", f.calls)
 	}
-	// With no change counter the history is read in full each time, and the
-	// short read budget applies, since only SABnzbd's first read is long.
-	if readBudget(domain.Downloader{ID: 9, Adapter: "nzbget"}, &SabCursors{}) != callTimeout {
-		t.Fatal("budget")
-	}
 	if Cadence("nzbget", 0, true, false, 5*time.Second, 30*time.Second) != Cadence("sabnzbd", 0, true, false, 5*time.Second, 30*time.Second) {
 		t.Fatal("NZBGet follows SABnzbd's cadence")
+	}
+}
+
+// slowNZB answers like nzbRPC, but its history starts at once and ends after wait.
+func slowNZB(f *nzbRPC, wait time.Duration) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if bytes.Contains(body, []byte(`"history"`)) {
+			_, _ = w.Write([]byte(" "))
+			w.(http.Flusher).Flush()
+			select {
+			case <-time.After(wait):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		f.ServeHTTP(w, r)
+	}
+}
+
+// NZBGet sends its whole history each time, which a slow machine or a long
+// history can stretch past the deadline of a short read.
+func TestSync_NzbgetSlowHistoryIsRead(t *testing.T) {
+	f := &nzbRPC{calls: map[string]int{}, groups: []map[string]any{}, history: []map[string]any{{"NZBID": 3, "NZBName": "C", "Category": "movies", "Status": "SUCCESS/ALL"}}}
+	srv := httptest.NewServer(slowNZB(f, callTimeout+500*time.Millisecond))
+	defer srv.Close()
+	s, d := nzbRig(t, NewNZBGet(srv.URL, "", "", nil), "")
+	if err := s.read(context.Background(), d); err != nil {
+		t.Fatalf("slow history: %v", err)
+	}
+	if n := len(s.Store.Current(d.ID).Items); n != 1 {
+		t.Fatalf("%d items, want 1", n)
+	}
+}
+
+// While a slow NZBGet is read again its last read must stay fresh. Otherwise the
+// Manager reads NZBGet itself, and its sync of every Downloader waits for that.
+func TestSync_NzbgetSlowReadStaysFresh(t *testing.T) {
+	const took = 500 * time.Millisecond
+	f := &nzbRPC{calls: map[string]int{}, groups: []map[string]any{}, history: []map[string]any{}}
+	srv := httptest.NewServer(slowNZB(f, took))
+	defer srv.Close()
+	s, d := nzbRig(t, NewNZBGet(srv.URL, "", "", nil), "")
+	m := s.Manager.(*Manager)
+	m.Active, m.Idle = 20*time.Millisecond, 20*time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); s.poll(ctx, d.ID, make(chan struct{}, 1)) }()
+	defer func() { cancel(); <-done }()
+	waitUntil(t, "the first read", func() bool { return s.Store.View(d.ID).Fresh })
+	for end := time.Now().Add(5 * took); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if v := s.Store.View(d.ID); !v.Fresh {
+			t.Fatalf("not fresh %v after the last read", time.Since(v.ReadAt))
+		}
 	}
 }
 

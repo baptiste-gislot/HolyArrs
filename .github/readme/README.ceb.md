@@ -44,7 +44,7 @@
 
 <p align="center">Ang <b>HolyArrs</b> usa ka self-hosted nga app para sa imong mga show, pelikula ug musika.<br>Pag-browse sama sa streaming app, i-request ang gusto nimo, ug ang HolyArrs na ang bahala sa uban.</p>
 
-<p align="center"><b>Mga 16.1 MB ang i-download · mga 93 MiB nga RAM kon walay gibuhat sa bag-ong install · amd64, arm64, armv7</b><br><sub>Ang unom ka app nga gipulihan niini 685.0 MB ang download kon tapokon.</sub></p>
+<p align="center"><b>Mga 19.8 MB ang i-download · mga 93 MiB nga RAM kon walay gibuhat sa bag-ong install · amd64, arm64, armv7</b><br><sub>Ang unom ka app nga gipulihan niini 697.1 MB ang download kon tapokon.</sub></p>
 
 <p align="center"><a href="#quick-start">Dali nga pagsugod</a> · <a href="#why">Ngano man</a> · <a href="#what-it-does">Unsay mahimo niini</a> · <a href="#moving">Pagbalhin gikan sa ubang app</a> · <a href="#manual">Ang manwal</a> · <a href="#help">Tabang</a></p>
 
@@ -101,10 +101,10 @@ Mao nga gihimo nako kini.
 
 | App | Download (amd64) | RAM kon walay gibuhat | Andam na sulod sa |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ug Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ug Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Mga 43 ka pilo nga mas gamay, 8.5 ka pilo nga mas gamay ug RAM, ug andam na sulod sa tunga sa segundo. Ang gidak-on sa download sumala sa gipakita sa Docker Hub (mga image sa linuxserver.io, amd64), gisukod niadtong 2026-11-13. Ang RAM ug ang pagsugod gisukod niadtong 2026-12-06 sa mga bag-ong install, HolyArrs 1.3.28.</sub>
+<sub>Mga 35 ka pilo nga mas gamay, 8.5 ka pilo nga mas gamay ug RAM, ug andam na sulod sa tunga sa segundo. Ang gidak-on sa download sumala sa gipakita sa Docker Hub (mga image sa linuxserver.io, amd64), gisukod niadtong 2027-01-01. Ang RAM ug ang pagsugod gisukod niadtong 2026-12-06 sa mga bag-ong install, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -126,7 +126,7 @@ Naay mo-request ug title. Pangitaon kini sa HolyArrs sa imong mga indexer, pilio
 | 🔌 **API para sa mga daang app** | Magpadayon sa paggana ang Seerr, Prowlarr, Bazarr, Unpackerr ug Homepage kon i-on nimo kini. |
 | 🗝️ **Dili kinahanglan ug mga API key** | Ang mga title, hulagway ug chart gikan sa metadata server sa HolyArrs. Pwede usab ang imong kaugalingong mga key o server. |
 | 🔒 **Naka-encrypt ang mga key** | Ang mga gitipigang password ug key gi-lock gamit ang master key nga naa sa imong config folder. |
-| 🪶 **Gamay kaayo** | Usa ka image nga mga 16.1 MB nga HolyArrs lang ang sulod. |
+| 🪶 **Gamay kaayo** | Usa ka image nga mga 19.8 MB nga HolyArrs lang ang sulod. |
 
 <details>
 <summary><b>Tan-awa ang matag page samtang naglihok</b></summary>

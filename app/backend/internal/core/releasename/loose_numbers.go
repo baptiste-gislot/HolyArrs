@@ -73,7 +73,7 @@ func QuotedFile(name string) (string, bool) {
 		return "", false
 	}
 	m := reQuotedFile.FindStringSubmatchIndex(name)
-	if m == nil || c[0] > m[0] && c[0] < m[1] || !videoExt[strings.ToLower(name[m[4]:m[5]])] {
+	if m == nil || c[0] > m[0] && c[0] < m[1] || !isVideoExt(name[m[4]:m[5]]) {
 		return "", false
 	}
 	file := name[m[2]:m[5]]

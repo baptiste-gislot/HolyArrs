@@ -33,7 +33,19 @@ test.beforeEach(async () => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('/settings/sources');
 });
+// What this file added goes again: later specs count the Subtitle sites, expect no other
+// automatic search, and wait on no Downloader at an address that never answers.
 test.afterAll(async () => {
+	const { csrf } = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	for (const path of ['downloaders', 'media-servers', 'alerts', 'subtitle-sites', 'outside-lists', 'sources']) {
+		const body = (await (await page.request.get(`/api/v1/${path}`)).json()) as Record<string, unknown>;
+		const list = Object.values(body).find(Array.isArray) as { id?: number; ID?: number; name?: string; Name?: string }[] | undefined;
+		// Subtitle sites name their fields ID and Name.
+		for (const x of (list ?? []).map((x) => ({ id: x.id ?? x.ID, name: x.name ?? x.Name ?? '' })).filter((x) => /^(Forms|Slow)/.test(x.name))) {
+			const gone = await page.request.delete(`/api/v1/${path}/${x.id}`, { headers: { 'X-CSRF-Token': csrf } });
+			expect(gone.ok(), `${path} ${x.name}: ${await gone.text()}`).toBe(true);
+		}
+	}
 	await page.context().close();
 });
 
@@ -300,7 +312,7 @@ async function sabnzbd() {
 	const { csrf } = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
 	const headers = { 'X-CSRF-Token': csrf };
 	for (const name of ['Slow one', 'Slow two']) {
-		const made = await page.request.post('/api/v1/downloaders', { headers, data: { name, kind: 'sabnzbd', url: 'http://10.99.99.2:8080', secret: 'abc', allow_local_network: true, category: 'slow' } });
+		const made = await page.request.post('/api/v1/downloaders', { headers, data: { name, kind: 'sabnzbd', url: 'http://127.0.0.1:9', secret: 'abc', allow_local_network: true, category: 'slow' } });
 		if (!made.ok() && !/that name/.test(await made.text())) throw new Error(await made.text());
 	}
 	const settings = await (await page.request.get('/api/v1/settings/downloaders')).json();

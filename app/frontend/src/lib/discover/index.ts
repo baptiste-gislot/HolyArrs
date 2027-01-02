@@ -196,3 +196,4 @@ export { default as CatalogButton } from './CatalogButton.svelte';
 export { default as CatalogGrid } from './CatalogGrid.svelte';
 export { createCatalog } from './catalog-state.svelte.ts';
 export { warmCancel, warmHover, warmNow } from './warm.ts';
+export { keepPlace } from './keep-place.ts';

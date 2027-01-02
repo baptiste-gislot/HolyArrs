@@ -91,14 +91,14 @@ func TestMoveAfterImportSkipsReadOnlyPausedRemoved(t *testing.T) {
 
 func TestMoveAfterImportWaitsForOpenPack(t *testing.T) {
 	w, m, id, e := movedDownload(t)
-	if err := execSQL(w, `UPDATE downloads SET pack_files = '[{"i":0,"name":"a.mkv"}]', files_seen = '[{"name":"a.mkv","size":1,"priority":1},{"name":"b.mkv","size":1,"priority":0}]'`); err != nil {
+	if err := execSQL(w, `UPDATE downloads SET pack_files = '[]', files_seen = '[{"name":"a.mkv","size":1,"priority":1},{"name":"b.nfo","size":1,"priority":0}]'`); err != nil {
 		t.Fatal(err)
 	}
 	m.MoveAfterImport(context.Background(), id)
 	if len(e.moves) != 0 {
 		t.Fatalf("moved an open pack: %v", e.moves)
 	}
-	if err := execSQL(w, `UPDATE downloads SET files_seen = '[{"name":"a.mkv","size":1,"priority":1},{"name":"b.mkv","size":1,"priority":1}]'`); err != nil {
+	if err := execSQL(w, `UPDATE downloads SET pack_files = '[{"i":0,"name":"a.mkv","on":true}]'`); err != nil {
 		t.Fatal(err)
 	}
 	m.MoveAfterImport(context.Background(), id)

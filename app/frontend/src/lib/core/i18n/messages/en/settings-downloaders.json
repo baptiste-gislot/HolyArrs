@@ -144,7 +144,7 @@
 	"settings.downloaders.spacing": "Wait between sends (seconds)",
 	"settings.downloaders.afterSeeding": "After seeding",
 	"settings.downloaders.seedRemove": "Remove after seeding",
-	"settings.downloaders.seedRemoveHint": "Only downloads HolyArrs sent and already imported. Removed when {app} stops seeding.",
+	"settings.downloaders.seedRemoveHint": "Only downloads HolyArrs sent and already imported. Removed when {app} stops seeding. An Indexer's seed goal can change that.",
 	"settings.downloaders.seedRemoveHintGoal": "Only downloads HolyArrs sent and already imported. Removed when {app} stops seeding, or at a goal below.",
 	"settings.downloaders.afterImport": "After import",
 	"settings.downloaders.clearFinished": "Remove after import",

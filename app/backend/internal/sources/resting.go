@@ -34,13 +34,19 @@ func (s *Searcher) retryResting(ctx context.Context, srcs []domain.Source) {
 // while HolyArrs has only just started: the next feed check is too far off
 // for a VPN that came up a few minutes late. A Source still down waits again
 // without another line in History. It runs a little past startupGrace, so a
-// last failure inside it gets its one retry.
+// last failure inside it gets its one retry. After that it only tries a Source
+// that could not be connected to, as soon as its wait is over, so an outage
+// does not last until the next feed check; one that answered keeps its rest.
 func (s *Searcher) RetryStartup(ctx context.Context) error {
-	if !s.on() || time.Since(startedAt) > startupGrace+2*time.Minute {
+	if !s.on() {
 		return nil
 	}
+	which := "(state = 'enabled' OR (state = 'paused' AND paused_until <= ?))"
+	if time.Since(startedAt) > startupGrace+2*time.Minute {
+		which = "state = 'paused' AND paused_until <= ? AND json_extract(extra, '$.unreached') = '1'"
+	}
 	srcs, err := database.Select[domain.Source](ctx, s.Store.Read(), "sources",
-		"(state = 'enabled' OR (state = 'paused' AND paused_until <= ?)) ORDER BY priority, id", database.FormatTime(time.Now().UTC()))
+		which+" ORDER BY priority, id", database.FormatTime(time.Now().UTC()))
 	if err != nil {
 		return err
 	}

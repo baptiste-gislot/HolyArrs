@@ -226,6 +226,7 @@ export interface MissingTitle {
 	kind: string;
 	count: number;
 	year?: number;
+	languages?: string[];
 }
 
 export interface SiteForm {
@@ -320,6 +321,17 @@ const fold = (s: string) =>
 		.toLowerCase()
 		.replace(/&/g, ' and ')
 		.replace(/[\p{P}\p{S}]/gu, '');
+
+// Titles of the kind the page is narrowed to. The kind filter counts files, so
+// its "episode" means shows here; '' keeps both.
+export function ofKind<T extends { kind: string }>(titles: T[], kind: string): T[] {
+	return kind ? titles.filter((x) => x.kind === (kind === 'episode' ? 'show' : kind)) : titles;
+}
+
+/** The movies and shows that fit the kind and the language picked; '' is any. */
+export function titlesFor(titles: MissingTitle[], kind: string, language: string): MissingTitle[] {
+	return ofKind(titles, kind).filter((x) => !language || x.languages?.includes(language));
+}
 
 // The filter's titles in choice order, each with its folded name and year, as
 // the options show them. Built once per list or language, so a keystroke only
@@ -470,9 +482,20 @@ export function fileName(p: string | undefined): string {
 	return i < 0 ? p : p.slice(i + 1);
 }
 
+/** "S01E02" for an episode, '' for a movie. */
+export function missingCode(r: Pick<MissingRow, 'kind' | 'season' | 'episode'>): string {
+	return r.kind === 'episode' && r.season !== undefined && r.episode !== undefined ? episodeCode(r.season, r.episode) : '';
+}
+
 export function missingName(r: Pick<MissingRow, 'title' | 'kind' | 'season' | 'episode'>): string {
-	if (r.kind === 'episode' && r.season !== undefined && r.episode !== undefined) return `${r.title} ${episodeCode(r.season, r.episode)}`;
-	return r.title;
+	return [r.title, missingCode(r)].filter(Boolean).join(' ');
+}
+
+/** The rows of one movie or episode together, every language and every version of it, in the order they came. */
+export function missingByItem(rows: MissingRow[]): MissingRow[][] {
+	const items = new Map<number, MissingRow[]>();
+	for (const r of rows) items.set(r.item_id, [...(items.get(r.item_id) ?? []), r]);
+	return [...items.values()];
 }
 
 export function missingQuery(f: { language?: string; kind?: string; title?: number }, limit: number, offset: number): string {

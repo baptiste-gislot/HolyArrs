@@ -74,6 +74,8 @@ Good to know:
 
 - This works with qBittorrent only. Usenet and the other Downloaders get the whole season as usual.
 - Nothing is ever deleted for you. Watched episodes stay in your Library.
+- Once the pack has finished, an episode behind the ones taken can be searched again. It comes from another release while the pack is still in qBittorrent, or from the same pack once it has left. If that pack is the only release, take the later episodes first or remove the torrent in qBittorrent. For one you deleted, press **Look for it now** or turn **Keep up to date** back on.
+- With **Remove after seeding** on, the pack leaves qBittorrent once seeding is done and no later episode is still wanted.
 - Torrent pieces cross the edges between files, so qBittorrent also writes a little of the files next to the ones you take. That uses a little extra disk. Those part files are never placed in your Library.
 - A pack is taken this way only when no single-episode release passes your Quality Rules. See [Search for shows](search.md#season-packs).
 
@@ -102,6 +104,7 @@ HolyArrs settles each episode on its own:
 
 - Episodes the pack holds go into the Library. A release you picked yourself, even from a single episode, also fills the other episodes of that Version that you keep up to date, that HolyArrs is still looking for or that wait in Review, and that its files name. This happens once the whole download is finished. Episodes that have a file, are held for a release or are already downloading are left alone, and so is a file the Downloader did not finish.
 - Episodes it should have held but does not go back to looking. The release is turned down for those episodes only.
+- A download with one video whose own name gives no episode does not fill three or more episodes its release names, unless it plays at least two thirds of their running times together. When it is shorter, or its length or a running time is not known, it waits for you in Review. While it waits, the episodes it was grabbed for are not searched for: you place the file on each one, or press **Search again**. A file far too small for all of them is refused as a likely fake instead, and they are searched for again.
 - Files for episodes this download was not meant to fill, and extras like samples or text files, are left alone and listed. A file that holds more than one episode also fills the others that have no copy and that nothing else is about to fill.
 - A file worse than its release name said, or worse than your copy, is refused for that episode. The size check works as for [movies](../movies/search.md#fake-and-early-releases).
 - A file in the pack with a smaller picture than the pack's name says goes in as what it really is when your Quality Rules allow that step and it is better than your copy. A 2560x1440 file in a 2160p pack goes in as 1080p, with the reason `imported as 1080p, the pack's name says more`. When your Quality Rules leave that step out, the reason says so, for example `file is 1440p (2560x1440), the Release name said 2160p; as 1080p web it is not allowed by the Pick rules "4K"`.
@@ -172,6 +175,7 @@ The same page sets the free space an import must leave (default and minimum 100 
 | `Copper.Valley.S01E02E03.1080p.WEB.mkv` | Episodes 2 and 3 |
 | `The.Late.Lamp.Show.2025.03.14.mkv` | The episode that aired that day |
 | `[Group] Starfall Kitchen - 112.mkv` | Running number 112 |
+| `0112 Starfall Kitchen S03E12.mkv` | Season 3, episode 12, when 112 is that episode's running number |
 
 </details>
 

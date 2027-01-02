@@ -2,7 +2,7 @@
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
 	import { titleArtOf } from '#lib/mediafiles/index.ts';
-	import { decisionName, manyWords, mergeRest, removeBody, removeFilesWords, removeDeletesFiles, removeTitle, doneLine, doneInLibrary, finishedOwn, removeStart, releaseOf, withRelease, type ReleaseChoice, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, oneByOne, type BulkAction, inReview, reviewReason, mayRemove, hidesOnly, skippedWords, expand, groupRows, spaceLine, type SpaceWait, SpaceWaits, hideDropsImport, hideJobs, removedWords } from '#lib/downloads/index.ts';
+	import { decisionName, manyWords, mergeRest, removeBody, removeFilesWords, removeDeletesFiles, removeTitle, doneLine, doneInLibrary, finishedOwn, removeStart, releaseOf, withRelease, type ReleaseChoice, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, oneByOne, type BulkAction, decisionsFor, inReview, reviewReason, mayRemove, hidesOnly, skippedWords, expand, groupRows, spaceLine, type SpaceWait, SpaceWaits, hideDropsImport, hideJobs, removedWords } from '#lib/downloads/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { to } from '#lib/core/paths.ts';
@@ -127,8 +127,13 @@
 	// Desktop shows these in the status popover, once each: two waits can read the same.
 	const popNotes = $derived([...notes, ...(watch ? [] : new Set(pendingSpace.map((w) => `${w.name} · ${spaceLine(w)}`)))]);
 	const spaceById = $derived(new Map(spaceWaits.map((w) => [w.download_id, w])));
+	const spaceOf = (r: DownloadRow) => (r.members ?? [r]).map((m) => spaceById.get(m.id)).find(Boolean);
+	function withSpace(r: DownloadRow): DownloadRow {
+		const w = spaceOf(r);
+		return w ? { ...r, spaceNote: spaceLine(w) } : r;
+	}
 	const baseRows = $derived([
-		...groupRows(rows).map((r) => (spaceById.has(r.id) ? { ...r, spaceNote: spaceLine(spaceById.get(r.id)!) } : r)).map((r) => inReview(r, decisionsByDownload.get(r.id))),
+		...groupRows(rows).map(withSpace).map((r) => inReview(r, decisionsFor(r, decisionsByDownload))),
 		...decisions.items.filter((d) => !(d.download_id && rowIds.has(d.download_id))).map(decisionRow)
 	]);
 	const allRows = $derived(held && openId === held.id && !baseRows.some((r) => r.id === held!.id) ? [...baseRows, held] : baseRows);
@@ -158,7 +163,7 @@
 	});
 	function decisionsOf(r: DownloadRow): Decision[] {
 		if (r.client_item) return [];
-		return r.id < 0 ? decisions.items.filter((d) => d.slot_id === -r.id) : (decisionsByDownload.get(r.id) ?? []);
+		return r.id < 0 ? decisions.items.filter((d) => d.slot_id === -r.id) : decisionsFor(r, decisionsByDownload);
 	}
 
 	// When the open row goes away (its decision was settled), its details close.
@@ -183,7 +188,9 @@
 		if (slot && !d && decisions.items.length === 0 && !watch) return;
 		handled = link;
 		const id = dl || (d?.download_id && rowIds.has(d.download_id) ? d.download_id : -slot);
-		if (allRows.some((r) => r.id === id)) openId = id;
+		// A torrent joined into another's row opens that row.
+		const at = allRows.find((r) => r.id === id) ?? allRows.find((r) => r.members?.some((m) => m.id === id));
+		if (at) openId = at.id;
 	});
 
 	// A client item (a torrent HolyArrs did not send, or one older than the list) has no download id: it gets a stable stand-in id for this visit, below every decision row's.

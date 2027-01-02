@@ -95,7 +95,7 @@ test('the episode list shows points and filters to below good enough', async ({ 
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
 	const pep = await seasonTwo(phone, show);
-	await expect(pep.locator('[data-testid="episode-points"]')).toBeVisible({ timeout: 30_000 });
+	await expect(pep.locator('.epr-ptm')).toBeVisible({ timeout: 30_000 });
 	await expect(pep.getByTestId('episode-points')).toBeHidden();
 	await noSidewaysScroll(phone);
 	await phone.screenshot({ path: 'test-results/points-390.png' });

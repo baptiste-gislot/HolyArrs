@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -80,5 +81,39 @@ func TestWatchPassReachesFilesPastTheCap(t *testing.T) {
 	}
 	if before == "" || watchSeen.m[left] == before {
 		t.Fatalf("a changed file was not looked at again (%q)", before)
+	}
+}
+
+// Files left for their name, their running time known, do not use up the cap.
+func TestWatchPassTrailersDoNotFillTheCap(t *testing.T) {
+	w := showSetup(t, nil)
+	ctx := context.Background()
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE items SET runtime = 45")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	drop := t.TempDir()
+	old := time.Now().Add(-time.Hour)
+	for i := range ByHandMax + 5 {
+		p := filepath.Join(drop, "a", fmt.Sprintf("Copper.Valley.S01E02.Trailer.%04d.mkv", i))
+		write(t, p, 1)
+		_ = os.Chtimes(p, old, old)
+	}
+	late := filepath.Join(drop, "z", ep(1))
+	write(t, late, 2048)
+	_ = os.Chtimes(late, old, old)
+	if _, err := SaveWatchFolders(ctx, w.s, []string{drop}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	im := &Importer{Store: w.s}
+	for range 2 {
+		if err := im.WatchPass(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(late); !os.IsNotExist(err) {
+		t.Fatal("the episode after the cap was not imported")
 	}
 }

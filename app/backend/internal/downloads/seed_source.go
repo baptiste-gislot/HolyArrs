@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -16,18 +17,25 @@ import (
 // A Source with no goal leaves the Downloader's goal, then the client's stop.
 
 // sourceSeedGoal is the goal d gets from its Source, or nil when the Source
-// sets none or is gone. Whole-season and discography packs use the pack
-// minutes and ratio when the Source has them.
-func sourceSeedGoal(ctx context.Context, db database.Querier, d domain.Download) *domain.SeedGoal {
+// sets none or is gone; an error means it could not be read. Whole-season and
+// discography packs use the pack minutes and ratio when the Source has them.
+func sourceSeedGoal(ctx context.Context, db database.Querier, d domain.Download) (*domain.SeedGoal, error) {
 	if d.ReleaseID == nil {
-		return nil
+		return nil, nil
 	}
 	var rel domain.Release
 	var src domain.Source
-	if database.Get(ctx, db, "releases", *d.ReleaseID, &rel) != nil || database.Get(ctx, db, "sources", rel.SourceID, &src) != nil {
-		return nil
+	err := database.Get(ctx, db, "releases", *d.ReleaseID, &rel)
+	if err == nil {
+		err = database.Get(ctx, db, "sources", rel.SourceID, &src)
 	}
-	return goalOf(src.Limits.SeedGoal, releaseIsPack(rel))
+	if errors.Is(err, database.ErrNotFound) {
+		return nil, nil // the Release or its Source is gone, and the goal with it
+	}
+	if err != nil {
+		return nil, err
+	}
+	return goalOf(src.Limits.SeedGoal, releaseIsPack(rel)), nil
 }
 
 func goalOf(g *domain.SourceSeedGoal, pack bool) *domain.SeedGoal {
@@ -80,12 +88,12 @@ func (tr *Transmission) SetSeedGoal(ctx context.Context, id string, g domain.See
 
 // pushSeedGoal hands a new torrent its Source's goal, so the client stops
 // seeding there. qBittorrent and Transmission take it here (qBittorrent also on
-// add); Deluge takes the ratio on add.
+// add); Deluge takes the ratio on add, aria2 both.
 func (m *Manager) pushSeedGoal(ctx context.Context, dr domain.Downloader, d domain.Download) {
 	if (dr.Adapter != "qbittorrent" && dr.Adapter != "transmission") || d.ExternalID == "" || readOnlyFor(dr) {
 		return
 	}
-	g := sourceSeedGoal(ctx, m.Store.Read(), d)
+	g, _ := sourceSeedGoal(ctx, m.Store.Read(), d)
 	if g == nil {
 		return
 	}

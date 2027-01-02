@@ -3,6 +3,7 @@ package mediafiles
 import (
 	"regexp"
 	"slices"
+	"strconv"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
@@ -117,6 +118,7 @@ func readForShow(name string, h releasename.Hints, show TitleRef, others []Title
 		name = quoted
 	}
 	name = spaceGluedNumber(name, []TitleRef{show})
+	name = dropFileNumber(name, h, show, others, order, eps)
 	r := showReading{plain: releasename.Parse(name, h)}
 	r.plain.Original = file
 	if !show.hasSeasonNames() || r.plain.Kind.Value == releasename.KindDaily || MatchTitle(r.plain, others).Title != nil {
@@ -223,6 +225,36 @@ func readForShow(name string, h releasename.Hints, show TitleRef, others []Title
 		r.running = running
 	}
 	return r
+}
+
+// A number padded with a zero, or of three or four digits, maybe behind a
+// [group]. A bare "9" or "48" is too often part of a show's own name.
+var reFileNumber = regexp.MustCompile(`^(\[[^\]]*\][ ._-]*)?(0\d{0,3}|[1-9]\d{2,3})[ ._-]+`)
+
+// dropFileNumber takes off a running number written in front of the show's
+// name ("0991 Show S21E100"), which would otherwise count as part of the name.
+// It does so only when that number is the running number of the episode the
+// rest of the name gives, and the whole name is no other show's.
+func dropFileNumber(name string, h releasename.Hints, show TitleRef, others []TitleRef, order string, eps []EpisodeRef) string {
+	m := reFileNumber.FindStringSubmatch(name)
+	if m == nil {
+		return name
+	}
+	rest := m[1] + name[len(m[0]):]
+	p := releasename.Parse(rest, h)
+	if MatchTitle(p, []TitleRef{show}).Title == nil || MatchTitle(releasename.Parse(name, h), others).Title != nil {
+		return name
+	}
+	found, _ := MatchEpisodes(p, order, eps)
+	first, _ := strconv.Atoi(m[2])
+	numbers := make([]int, len(p.Show.Episodes))
+	for i := range numbers {
+		numbers[i] = first + i
+	}
+	if len(found) == 0 || !slices.Equal(runningNumbers(numbers, eps), found) {
+		return name
+	}
+	return rest
 }
 
 var rangeOfEpisodes = regexp.MustCompile(`(?i)\bE\d{1,3}\s*[-–~]\s*E\d`)

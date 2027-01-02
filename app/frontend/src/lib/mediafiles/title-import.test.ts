@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../core/session.svelte.ts';
-import { pickLine, samePlace, startPick, startTicked, type ByHandFile } from './import-files.ts';
-import { importScope, oneTickPerPlace, titleImportItems, titleImportPath } from './title-import.ts';
+import { pickLine, startPick, type ByHandFile } from './import-files.ts';
+import { importScope, titleImportItems, titleImportPath } from './title-import.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -38,23 +38,7 @@ describe('import files by hand from one title', () => {
 		expect(titleImportItems(7, 1)).toEqual([{ label: 'Import files by hand', icon: 'folderMove', href: expect.stringMatching(/\/library\/import-files\?title=7&season=1$/) }]);
 	});
 
-	it('finds the other files aimed at the same place, never those still to pick', () => {
-		const files = [file('a.mkv'), file('b.mkv'), file('c.mkv', { episode: 3 }), file('d.mkv', { version_id: 4 }), file('e.mkv', { episode: undefined }), file('f.mkv', { episode: undefined })];
-		const picks = Object.fromEntries(files.map((f) => [f.path, startPick(f)]));
-		expect(samePlace(picks, '/in/a.mkv')).toEqual(['/in/b.mkv']);
-		expect(samePlace(picks, '/in/d.mkv')).toEqual([]);
-		expect(samePlace(picks, '/in/e.mkv')).toEqual([]);
-	});
-
 	it('names the Version of a pick when it is known', () => {
 		expect(pickLine({ ...startPick(file('a.mkv'))!, version_name: '4K' })).toBe('Copper Valley · S01E02 · 4K');
-	});
-
-	it('ticks one file for each place: the surest, then the biggest', () => {
-		const files = [file('small.mkv'), file('big.mkv', {}, 90), file('unsure.mkv', { confidence: 0.7 }, 900), file('other.mkv', { episode: 3 })];
-		const picks = Object.fromEntries(files.map((f) => [f.path, startPick(f)]));
-		const ticked = Object.fromEntries(files.map((f) => [f.path, startTicked(f, picks[f.path])]));
-		expect(oneTickPerPlace(files, picks, ticked)).toEqual({ '/in/small.mkv': true, '/in/unsure.mkv': true });
-		expect(ticked).toEqual({ '/in/small.mkv': false, '/in/big.mkv': true, '/in/unsure.mkv': false, '/in/other.mkv': true });
 	});
 });

@@ -31,3 +31,11 @@ func outsideJob(ctx context.Context, e Engine, dr domain.Downloader, v SyncView,
 	j, err := e.Get(ctx, id)
 	return j, err == nil
 }
+
+// there is confirmedID for a torrent an add found already in the client.
+func (r AddRequest) there(j Job) string {
+	if r.wasThere != nil {
+		*r.wasThere = true
+	}
+	return r.confirmedID(j)
+}

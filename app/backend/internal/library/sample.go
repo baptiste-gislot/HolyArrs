@@ -36,6 +36,10 @@ func (s *Service) namesOf(ctx context.Context, titleID int64) []string {
 	if database.Get(ctx, s.Store.Read(), "titles", titleID, &t) != nil {
 		return nil
 	}
+	return namesIn(t)
+}
+
+func namesIn(t mediafiles.Title) []string {
 	return append([]string{t.Name}, importer.OtherNames(t)...)
 }
 

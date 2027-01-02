@@ -3,6 +3,7 @@ package requests
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -161,5 +163,59 @@ func TestApproveNotAddedUnreachableSaysItPlainly(t *testing.T) {
 	e := hasEvent(r.events(t), domain.EventAskNotAdded)
 	if e == nil || e.Data["reason"] != "the metadata server could not be reached" || e.Data["down"] != true || e.Data["slow"] != false {
 		t.Fatalf("event: %+v", e)
+	}
+}
+
+// An add held up past the limit (a hung disk) that then fails leaves the
+// answer given meanwhile alone: a declined ask stays declined with its note,
+// a removed one stays gone, and nothing says it is back in Waiting.
+func TestApproveNotAddedKeepsANewerAnswer(t *testing.T) {
+	for name, answer := range map[string]func(context.Context, *rig, int64) error{
+		"declined": func(ctx context.Context, r *rig, id int64) error {
+			_, err := r.svc.TurnDown(ctx, id, r.luis, "not this one")
+			return err
+		},
+		"removed": func(ctx context.Context, r *rig, id int64) error {
+			return r.st.Write(ctx, func(tx *sql.Tx) error {
+				if _, err := tx.Exec("DELETE FROM ask_people WHERE ask_id = ?", id); err != nil {
+					return err
+				}
+				_, err := tx.Exec("DELETE FROM asks WHERE id = ?", id)
+				return err
+			})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			ctx := context.Background()
+			res, err := r.svc.Ask(ctx, r.ana, "693134")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var answered error
+			r.svc.Metadata = lookups{Provider: r.svc.Metadata, movie: func(context.Context, string) (metadata.Movie, error) {
+				r.clock = r.clock.Add(approveAddLimit)
+				answered = answer(ctx, r, res.Ask.ID)
+				return metadata.Movie{}, context.DeadlineExceeded
+			}}
+			_, err = r.svc.Approve(ctx, res.Ask.ID, r.luis, ApproveOptions{})
+			r.svc.Wait()
+			if answered != nil {
+				t.Fatalf("the answer past the limit: %v", answered)
+			}
+			if !errors.Is(err, ErrNotOpen) {
+				t.Errorf("the approver was answered %v", err)
+			}
+			got, gerr := get(ctx, r.st.Read(), res.Ask.ID)
+			if name == "removed" && !errors.Is(gerr, database.ErrNotFound) {
+				t.Errorf("the removed ask: %+v, %v", got, gerr)
+			}
+			if name == "declined" && (got.State != domain.AskTurnedDown || got.Note != "not this one") {
+				t.Errorf("the declined ask is now %q with note %q", got.State, got.Note)
+			}
+			if hasEvent(r.events(t), domain.EventAskNotAdded) != nil {
+				t.Error("History says it is back in Waiting")
+			}
+		})
 	}
 }

@@ -124,3 +124,25 @@ func TestLookupsTakeEveryIDSpelling(t *testing.T) {
 		t.Errorf("show lookup Strike 2017: %+v", look.Shows)
 	}
 }
+
+// A film that has the typed word as another of its names leads the results (#3754).
+// route: GET /api/v1/titles/lookup
+func TestSearchAliasFirstInLookup(t *testing.T) {
+	t.Parallel()
+	r := newAskRig(t)
+	md := r.api.s.Metadata.(*metadata.Static)
+	md.Movies = append(md.Movies, metadata.Movie{Name: "Ringu Doorbell", Votes: 1, IDs: map[string]string{"tmdb": "1700361"}},
+		metadata.Movie{Name: "The Ringu Tape", Votes: 1833, OtherNames: []string{"Ringu"}, IDs: map[string]string{"tmdb": "2671"}})
+	var got struct {
+		Movies []struct {
+			Name      string `json:"name"`
+			OtherName bool   `json:"other_name"`
+		} `json:"movies"`
+	}
+	if err := json.Unmarshal(r.owner.call("GET", "/api/v1/titles/lookup?term=Ringu", "", 200), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Movies) != 2 || got.Movies[0].Name != "The Ringu Tape" || !got.Movies[0].OtherName || got.Movies[1].OtherName {
+		t.Errorf("Ringu: %+v", got.Movies)
+	}
+}

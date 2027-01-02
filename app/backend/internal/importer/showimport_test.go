@@ -68,8 +68,11 @@ func showSetup(t *testing.T, dlEps []int, files ...string) showWorld {
 		}
 		w.vID = v.ID
 		names := []string{"", "The Mill", "Flood", "Ash", "Spring"}
-		for n := 1; n <= 4; n++ {
-			season, num, name := 1, n, names[n]
+		for n := 1; n <= max(4, len(dlEps)); n++ {
+			season, num, name := 1, n, ""
+			if n < len(names) {
+				name = names[n]
+			}
 			it := &mediafiles.Item{TitleID: ti.ID, Kind: "episode", Numbers: mediafiles.Numbers{Season: &season, Episode: &num}, Name: &name, KeepUpToDate: true,
 				SourceIDs: map[string]string{}}
 			if _, err := database.Insert(tx, "items", it, domain.System); err != nil {

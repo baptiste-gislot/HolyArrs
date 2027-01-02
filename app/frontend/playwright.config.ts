@@ -101,6 +101,8 @@ export default defineConfig({
 		{ name: 'history', testMatch: '**/downloads/history.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['organise'] },
 		// History's weekly failed strip groups faked Events: a file smaller than its name said apart from other rejections.
 		{ name: 'historyfailed', testMatch: '**/downloads/history-failed.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// Cross-seeds joined into one row: a decision or space wait of any of them shows there.
+		{ name: 'joineddecision', testMatch: '**/downloads/joined-decision.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Shows: a show folder, add a show, seasons and episodes on and off, shows in the Library, a member asks for seasons from a phone and the owner approves from a phone.
 		{ name: 'shows', testMatch: '**/shows/shows.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['movies'] },
 		// Show search: Choose a release for a season (one pack fills both episodes), an episode turned down and searched again, Home and the Turned down list name the episode, a phone.

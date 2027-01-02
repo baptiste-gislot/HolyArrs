@@ -204,7 +204,7 @@ func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View,
 				v.Problem = "It was deleted from the Library after it was approved."
 			}
 		}
-		if a.State == domain.AskApproved && a.TitleID == nil && a.DecidedAt != nil && s.now().Sub(*a.DecidedAt) < approveAddLimit {
+		if s.adding(a) {
 			v.Adding = true
 		}
 		if a.DecidedBy != nil {

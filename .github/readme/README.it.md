@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> è un'unica app self-hosted per le tue serie, i tuoi film e la tua musica.<br>Sfoglia come in un'app di streaming, richiedi quello che vuoi e al resto pensa lei.</p>
 
-<p align="center"><b>Circa 16.1 MB da scaricare · circa 93 MiB di RAM a riposo su un'installazione nuova · amd64, arm64, armv7</b><br><sub>Le sei app che sostituisce, insieme, pesano 685.0 MB.</sub></p>
+<p align="center"><b>Circa 19.8 MB da scaricare · circa 93 MiB di RAM a riposo su un'installazione nuova · amd64, arm64, armv7</b><br><sub>Le sei app che sostituisce, insieme, pesano 697.1 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Avvio rapido</a> · <a href="#why">Perché</a> · <a href="#what-it-does">Cosa fa</a> · <a href="#moving">Passare da altre app</a> · <a href="#manual">Il manuale</a> · <a href="#help">Aiuto</a></p>
 
@@ -100,10 +100,10 @@ Così l'ho creata.
 
 | App | Download (amd64) | RAM a riposo | Pronta in |
 |---|---|---|---|
-| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
-| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr e Overseerr | 697.1 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **19.8 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Circa 43 volte più piccola, 8.5 volte meno RAM e pronta in mezzo secondo. Dimensione del download come indicata su Docker Hub (immagini di linuxserver.io, amd64), misurata il 2026-11-13. RAM e avvio misurati il 2026-12-06 su installazioni nuove, HolyArrs 1.3.28.</sub>
+<sub>Circa 35 volte più piccola, 8.5 volte meno RAM e pronta in mezzo secondo. Dimensione del download come indicata su Docker Hub (immagini di linuxserver.io, amd64), misurata il 2027-01-01. RAM e avvio misurati il 2026-12-06 su installazioni nuove, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 
@@ -125,7 +125,7 @@ Qualcuno richiede un titolo. HolyArrs cerca nei tuoi Indexer, sceglie la release
 | 🔌 **API per le app precedenti** | Seerr, Prowlarr, Bazarr, Unpackerr e Homepage continuano a funzionare, appena lo attivi. |
 | 🗝️ **Nessuna chiave API necessaria** | Titoli, immagini e classifiche arrivano dal server di metadati di HolyArrs. Funzionano anche chiavi o server tuoi. |
 | 🔒 **Chiavi cifrate** | Password e chiavi salvate sono protette da una chiave principale che sta nella tua cartella di configurazione. |
-| 🪶 **Minuscola** | Un'immagine di circa 16.1 MB con dentro solo HolyArrs. |
+| 🪶 **Minuscola** | Un'immagine di circa 19.8 MB con dentro solo HolyArrs. |
 
 <details>
 <summary><b>Guarda tutte le pagine in movimento</b></summary>

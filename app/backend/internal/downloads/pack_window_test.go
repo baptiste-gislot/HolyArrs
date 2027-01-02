@@ -260,8 +260,16 @@ func TestGrabPackHashFromFileLeavesAnotherAppsTorrentAlone(t *testing.T) {
 // was written finds it again in HolyArrs's own category, still stopped, and
 // goes on choosing its files.
 func TestGrabPackRetryTakesItsOwnStoppedTorrent(t *testing.T) {
-	w, m, _ := packWindowWorld(t, true)
-	w.fake.set(hash, map[string]any{"name": "Lab.Show.S01.1080p", "category": "holyarrs", "state": "stoppedDL", "save_path": "/data/downloads/complete", "size": 4010})
+	w, m, slots := packWindowWorld(t, true)
+	// HolyArrs's own: an earlier send of it is on record from when it was added.
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := database.Insert(tx, "downloads", &domain.Download{DownloaderID: 1, ReleaseID: &w.relID, SlotIDs: slots[:1], ExternalID: hash,
+			State: "cleaned", FilesSeen: []domain.SeenFile{}}, domain.System)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.fake.set(hash, map[string]any{"name": "Lab.Show.S01.1080p", "category": "holyarrs", "state": "stoppedDL", "save_path": "/data/downloads/complete", "size": 4010, "added_on": time.Now().Unix()})
 	id, err := m.Grab(context.Background(), w.slotID, w.relID, domain.System)
 	if err != nil {
 		t.Fatal(err)

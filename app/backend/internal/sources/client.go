@@ -509,6 +509,8 @@ type Query struct {
 	feed bool
 	// running is the running number the title ends in, for the second search of an episode in absolute order and the last try in others.
 	running int
+	// typed is a person's own words, see searchTyped.
+	typed bool
 	// byName is the last try: words only, with no season or ep for an episode
 	// and another year for a movie.
 	byName bool

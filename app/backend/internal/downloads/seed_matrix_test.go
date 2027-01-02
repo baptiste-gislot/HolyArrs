@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"context"
 	"testing"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -93,15 +94,25 @@ func TestSeedingDoneMatrix(t *testing.T) {
 }
 
 func TestPackStillOpenMatrix(t *testing.T) {
-	if packStillOpen(domain.Download{FilesSeen: []domain.SeenFile{{Priority: 0}}}) {
+	ctx := context.Background()
+	s := openMatchTestStore(t)
+	db := s.Read()
+	if packStillOpen(ctx, db, domain.Download{FilesSeen: []domain.SeenFile{{Priority: 0}}}) {
 		t.Fatal("whole torrent counted as an open pack")
 	}
-	open := domain.Download{PackFiles: []domain.PackFile{}, FilesSeen: []domain.SeenFile{{Priority: 1}, {Priority: 0}}}
-	if !packStillOpen(open) {
-		t.Fatal("pack with a skipped file not open")
+	// Empty PackFiles means packPending has not chosen files yet: keep open.
+	if !packStillOpen(ctx, db, domain.Download{PackFiles: []domain.PackFile{}, FilesSeen: []domain.SeenFile{{Priority: 1}, {Priority: 0}}}) {
+		t.Fatal("uninitialized pack not open")
 	}
-	open.FilesSeen[1].Priority = 1
-	if packStillOpen(open) {
-		t.Fatal("fully wanted pack still open")
+	// Non-episode files at priority 0 or earlier episodes below cursor do not keep a pack open.
+	onlyEarlier := domain.Download{
+		PackFiles: []domain.PackFile{
+			{I: 0, On: false, Slots: []int64{999}},
+			{I: 1, On: true, Slots: []int64{1000}},
+		},
+		FilesSeen: []domain.SeenFile{{Priority: 0}, {Priority: 1}, {Priority: 0}},
+	}
+	if packStillOpen(ctx, db, onlyEarlier) {
+		t.Fatal("pack with only earlier/non-episode priority-0 files stayed open")
 	}
 }

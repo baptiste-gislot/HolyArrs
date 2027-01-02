@@ -68,7 +68,7 @@ func TestScanForShowReadsOnlyTheEpisode(t *testing.T) {
 		t.Errorf("a clear episode number starts ticked: %+v", f.Guess)
 	}
 	for _, name := range []string{"Extras/S01E04.mkv", "Trailer.mkv"} {
-		if got[name].Note != noteExtra {
+		if got[name].Note != BonusNote {
 			t.Errorf("%s is an extra: %+v", name, got[name])
 		}
 	}
@@ -266,6 +266,42 @@ func TestScanForShowNamedExtras(t *testing.T) {
 	write(t, filepath.Join(dir, "Extras", "Season 1", "Extras.S01E01.mkv"), 2048)
 	if f := titleScan(t, w, dir, ByHandTitle{TitleID: onlyTitle(t, w)})["Extras/Season 1/Extras.S01E01.mkv"]; guessed(f) != [2]int{1, 1} || f.Note != "" {
 		t.Fatalf("%+v", f)
+	}
+}
+
+// Bonus videos are judged as in every other scan, and never among the specials,
+// where they belong.
+func TestScanForShowNotesBonusVideos(t *testing.T) {
+	w := showSetup(t, nil)
+	id, zero, one, five := onlyTitle(t, w), 0, 1, 5
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		name := "On the Set"
+		it := &mediafiles.Item{TitleID: id, Kind: "episode", Numbers: mediafiles.Numbers{Season: &zero, Episode: &five}, Name: &name, KeepUpToDate: true, SourceIDs: map[string]string{}}
+		_, err := database.Insert(tx, "items", it, domain.System)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, n := range []string{"Copper.Valley.S01E01.mkv", "Copper.Valley.S01E02.Trailer.mkv", "Extras/Copper.Valley.S01E03.mkv", "Extras/Copper.Valley.S00E05.mkv", "Copper.Valley.S00E05.Interview.mkv"} {
+		write(t, filepath.Join(dir, filepath.FromSlash(n)), 2048)
+	}
+	for name, f := range titleScan(t, w, dir, ByHandTitle{TitleID: id}) {
+		want := ""
+		if name == "Copper.Valley.S01E02.Trailer.mkv" || name == "Extras/Copper.Valley.S01E03.mkv" {
+			want = BonusNote
+		}
+		if f.Note != want || guessed(f) == [2]int{-1, -1} {
+			t.Errorf("%s: note %q, want %q (%v)", name, f.Note, want, guessed(f))
+		}
+	}
+	lone := t.TempDir()
+	write(t, filepath.Join(lone, "interview.mkv"), 2048)
+	if f := titleScan(t, w, lone, ByHandTitle{TitleID: id, Season: &zero, Episode: &five})["interview.mkv"]; f.Note != "" || guessed(f) != [2]int{0, 5} {
+		t.Errorf("the lone video picked for a special: %+v", f)
+	}
+	if f := titleScan(t, w, lone, ByHandTitle{TitleID: id, Season: &one, Episode: &one})["interview.mkv"]; f.Note != BonusNote || guessed(f) != [2]int{-1, -1} {
+		t.Errorf("a lone bonus video is no episode: %+v", f)
 	}
 }
 

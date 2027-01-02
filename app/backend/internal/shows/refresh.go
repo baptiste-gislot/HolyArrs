@@ -39,7 +39,12 @@ func (s *Service) SwitchSource(ctx context.Context, titleID int64, source string
 	if !metadata.ValidShowSource(source) {
 		return ShowRefresh{}, metadata.ErrUnknownSource
 	}
-	return s.refreshShow(ctx, titleID, source, by, nil)
+	out, err := s.refreshShow(ctx, titleID, source, by, nil)
+	if err == nil {
+		// The other numbering may fit files left out of the old one.
+		s.queueRescan(ctx, titleID, by)
+	}
+	return out, err
 }
 
 func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo string, by domain.Actor, jobID *int64) (ShowRefresh, error) {
@@ -257,8 +262,14 @@ func (s *Service) Regroup(ctx context.Context, titleID int64, prev *string, by d
 	}
 	// Files that matched no episode by the old numbers may match by the
 	// new ones: the show's folder is rescanned as a Job, which waits while
-	// hands-off mode is on. A failed queue only leaves them for the next
-	// rescan.
+	// hands-off mode is on.
+	s.queueRescan(ctx, titleID, by)
+	return out, nil
+}
+
+// queueRescan queues a rescan of the show's folder. A failed queue only
+// leaves its files for the next rescan.
+func (s *Service) queueRescan(ctx context.Context, titleID int64, by domain.Actor) {
 	// A rescan already running may have read the old numbers, so it does
 	// not stand in for this one: a second one is queued behind it.
 	if s.Queue != nil {
@@ -270,5 +281,4 @@ func (s *Service) Regroup(ctx context.Context, titleID int64, prev *string, by d
 		}
 		_, _, _ = s.Queue.Enqueue(ctx, library.KindRescanTitle, &domain.Subject{Type: "title", ID: titleID}, nil, key, by)
 	}
-	return out, nil
 }

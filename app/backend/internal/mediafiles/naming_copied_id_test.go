@@ -32,7 +32,7 @@ func TestNamingLanguageSkipsCopiedShowID(t *testing.T) {
 		if c.named != "Dark" {
 			episode = "Andere"
 		}
-		ep := EpisodeFacts{NameFacts: f, Order: OrderAired, Season: 1, Episodes: []int{1}, Titles: []string{"As Above"}}
+		ep := EpisodeFacts{NameFacts: f, DetailsSource: "tmdb", Order: OrderAired, Season: 1, Episodes: []int{1}, Titles: []string{"As Above"}}
 		letter := map[string]string{"Dark": "D", "Fremd": "F"}[c.named]
 		if got, want := ShowFolderIn(s, f), letter+"/"+c.named+" (2017)"; got != want {
 			t.Errorf("%s: show folder %q, want %q", c.name, got, want)

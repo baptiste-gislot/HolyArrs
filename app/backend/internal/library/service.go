@@ -267,7 +267,7 @@ func versionFolder(ctx context.Context, db database.Querier, v mediafiles.Versio
 }
 
 var videoExt = map[string]bool{".mkv": true, ".mp4": true, ".m4v": true, ".avi": true, ".ts": true, ".m2ts": true, ".wmv": true, ".mov": true, ".webm": true,
-	".mpg": true, ".mpeg": true,
+	".mpg": true, ".mpeg": true, ".divx": true,
 	// A .strm file is a link to a stream another app manages. The Library
 	// finds and lists it like a video; downloads never bring one in.
 	".strm": true} // the importer's list, plus .strm
